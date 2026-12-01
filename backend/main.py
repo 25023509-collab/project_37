@@ -371,3 +371,11 @@ def history(
             for r in rows
         ],
     }
+from pathlib import Path
+from fastapi.responses import FileResponse
+
+BASE_DIR = Path(__file__).resolve().parent
+
+@app.get("/")
+def serve_frontend():
+    return FileResponse(BASE_DIR / "index.html")

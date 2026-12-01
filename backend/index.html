@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EcoSort AI - Phân Loại Rác Thông Minh</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            eco: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              200: '#A7F3D0',
+              400: '#34D399',
+              500: '#10B981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065F46',
+              900: '#064E3B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #F1F5F9;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes scanLine {
+      0% { top: 0%; opacity: 0.25; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: 96%; opacity: 0.25; }
+    }
+    .animate-scan {
+      animation: scanLine 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.26s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(220px) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      z-index: 100;
+      pointer-events: none;
+      animation: confettiFall 1.3s ease-out forwards;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 antialiased selection:bg-eco-100 selection:text-eco-900">
+
+  <!-- ===================================================================== -->
+  <!-- CENTERED MOBILE-FIRST APP SHELL (max-w-lg on desktop)                 -->
+  <!-- ===================================================================== -->
+  <div class="max-w-lg mx-auto min-h-screen bg-[#F8FAFC] sm:shadow-2xl sm:shadow-slate-300/60 sm:border-x sm:border-slate-200/80 flex flex-col relative pb-20">
+
+    <!-- =================================================================== -->
+    <!-- FIXED TOP HEADER                                                    -->
+    <!-- =================================================================== -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <button onclick="switchTab('classify')" class="flex items-center gap-2.5 text-left group">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-eco-500 to-eco-800 flex items-center justify-center text-white shadow-sm shadow-eco-600/25 group-active:scale-95 transition">
+          <i data-lucide="leaf" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base tracking-tight text-slate-900 leading-none">EcoSort AI</h1>
+          <p class="text-[11px] font-medium text-slate-500 mt-0.5">Phân loại rác thông minh</p>
+        </div>
+      </button>
+
+      <!-- Right Pills: Health & User Points -->
+      <div class="flex items-center gap-2">
+        <button id="health-pill" onclick="openHealthModal()" title="Kiểm tra trạng thái API & Model" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition active:scale-95 bg-slate-100 text-slate-600 border-slate-200">
+          <span id="health-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="health-label">Kiểm tra...</span>
+        </button>
+
+        <button id="header-user-pill" onclick="handleHeaderUserClick()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-eco-50 text-eco-800 border border-eco-200 hover:bg-eco-100 transition active:scale-95">
+          <i data-lucide="user" class="w-3.5 h-3.5"></i>
+          <span id="header-user-label">Đăng nhập</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- MAIN CONTENT AREA                                                   -->
+    <!-- =================================================================== -->
+    <main class="flex-1 px-4 py-4 space-y-4">
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: QUÉT RÁC (POST /api/classify & /api/confirm-disposal)      -->
+      <!-- ================================================================= -->
+      <section id="tab-classify" class="tab-panel space-y-4 animate-fade-up">
+
+        <!-- Compact User Summary Banner (Shown when logged in) -->
+        <div id="scan-user-banner" class="hidden rounded-2xl bg-gradient-to-r from-eco-700 via-eco-600 to-emerald-600 p-4 text-white shadow-md shadow-eco-700/15">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span id="scan-banner-rank" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/20 backdrop-blur-sm">Đồng</span>
+                <span id="scan-banner-name" class="text-sm font-bold truncate">Người dùng</span>
+              </div>
+              <p id="scan-banner-next" class="text-[11px] text-eco-100 mt-1">Đang tải tiến độ hạng...</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-[10px] text-eco-100 font-medium">Tổng điểm</p>
+              <p id="scan-banner-points" class="text-xl font-extrabold leading-tight">0 đ</p>
+            </div>
+          </div>
+          <!-- Daily Cap Mini Bar -->
+          <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-3 text-[11px]">
+            <span class="text-eco-50 font-medium">Hôm nay: <strong id="scan-banner-today">0 / 100 đ</strong></span>
+            <div class="flex-1 h-1.5 bg-black/20 rounded-full overflow-hidden max-w-[140px]">
+              <div id="scan-banner-today-bar" class="h-full bg-white rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload & Camera Card -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 space-y-4">
+          <div id="dropzone"
+               class="relative border-2 border-dashed border-slate-300 hover:border-eco-500 rounded-2xl p-5 text-center transition-all bg-slate-50/70 hover:bg-eco-50/30 overflow-hidden"
+               ondragover="handleDragOver(event)"
+               ondragleave="handleDragLeave(event)"
+               ondrop="handleDrop(event)">
+
+            <!-- Empty state -->
+            <div id="upload-placeholder" class="space-y-3.5 py-2">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-eco-100 text-eco-700 flex items-center justify-center shadow-inner">
+                <i data-lucide="scan-line" class="w-7 h-7"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Chụp hoặc tải ảnh rác lên</h2>
+                <p class="text-xs text-slate-500 mt-1">Hỗ trợ JPEG, PNG, WEBP • Tối đa 5MB</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button type="button" onclick="openCameraModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-xs font-bold shadow-sm shadow-eco-600/20 transition active:scale-95">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                  <span>Mở Camera</span>
+                </button>
+                <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold shadow-2xs cursor-pointer transition active:scale-95">
+                  <i data-lucide="image-plus" class="w-4 h-4"></i>
+                  <span>Chọn ảnh</span>
+                  <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleFileSelect(event)" />
+                </label>
+                <!-- Fallback native mobile camera input -->
+                <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleFileSelect(event)" />
+              </div>
+            </div>
+
+            <!-- Image Preview & Scanning Overlay -->
+            <div id="preview-container" class="hidden relative">
+              <div class="relative rounded-2xl overflow-hidden bg-slate-900 aspect-[4/3] flex items-center justify-center shadow-inner">
+                <img id="preview-image" src="" alt="Ảnh rác đã chọn" class="w-full h-full object-contain" />
+
+                <!-- AI Scanning Overlay -->
+                <div id="scanning-overlay" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] flex flex-col items-center justify-center z-10">
+                  <div class="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-eco-400 to-transparent shadow-[0_0_16px_4px_rgba(16,185,129,0.9)] animate-scan"></div>
+                  <div class="px-4 py-2 rounded-full bg-slate-900/85 border border-eco-400/50 text-eco-300 text-xs font-bold flex items-center gap-2">
+                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+                    <span>AI đang phân tích hình ảnh...</span>
+                  </div>
+                </div>
+              </div>
+
+              <button onclick="clearSelectedImage(event)" type="button" class="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-white text-slate-700 hover:text-rose-600 shadow-md border border-slate-200 flex items-center justify-center transition z-20" title="Chọn ảnh khác">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <p id="file-meta-hint" class="text-[11px] text-slate-500 truncate flex-1">Kéo thả ảnh hoặc chụp rõ vật thể để đạt độ tin cậy ≥ 80%.</p>
+            <button id="btn-classify" onclick="classifyWaste()" disabled class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-eco-600 hover:bg-eco-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm shadow-md shadow-eco-600/20 transition active:scale-95 shrink-0">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Phân loại ngay</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Classification Result Container (Rendered dynamically for all 3 states) -->
+        <div id="classify-result-container" class="hidden animate-fade-up"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: THƯ VIỆN (GET /api/library & GET /api/library/{code})      -->
+      <!-- ================================================================= -->
+      <section id="tab-library" class="tab-panel hidden space-y-4 animate-fade-up">
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-3.5 space-y-3">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="library-search" oninput="renderLibraryList()" placeholder="Tìm theo tên, mã hoặc màu thùng..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-eco-500/30 focus:border-eco-500 transition" />
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button data-group="all" onclick="setLibraryFilter('all')" class="lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-eco-600 text-white">Tất cả</button>
+            <button data-group="tai_che" onclick="setLibraryFilter('tai_che')" class="lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-100 text-slate-600 hover:bg-slate-200">Tái chế</button>
+            <button data-group="huu_co" onclick="setLibraryFilter('huu_co')" class="lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-100 text-slate-600 hover:bg-slate-200">Hữu cơ</button>
+            <button data-group="khong_tai_che" onclick="setLibraryFilter('khong_tai_che')" class="lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-100 text-slate-600 hover:bg-slate-200">Không tái chế</button>
+          </div>
+        </div>
+
+        <div id="library-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Populated via JS -->
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: XẾP HẠNG (GET /api/leaderboard?limit=...)                  -->
+      <!-- ================================================================= -->
+      <section id="tab-leaderboard" class="tab-panel hidden space-y-4 animate-fade-up">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Bảng vinh danh Sống Xanh</h2>
+            <p class="text-xs text-slate-500">Top người dùng tích cực phân loại rác</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="leaderboard-limit" onchange="loadLeaderboard()" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-eco-500">
+              <option value="10" selected>Top 10</option>
+              <option value="20">Top 20</option>
+              <option value="50">Top 50</option>
+            </select>
+            <button onclick="loadLeaderboard()" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-eco-600 transition shadow-2xs" title="Làm mới">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Top 3 Podium -->
+        <div id="leaderboard-podium" class="grid grid-cols-3 gap-2 items-end pt-3"></div>
+
+        <!-- Ranked List -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+            <span>Người dùng & Hạng</span>
+            <span>Điểm xanh</span>
+          </div>
+          <div id="leaderboard-list" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <!-- Rank System Legend -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-2xs">
+          <p class="text-xs font-extrabold text-slate-800 mb-2.5 flex items-center gap-1.5">
+            <i data-lucide="award" class="w-4 h-4 text-eco-600"></i> Hệ thống hạng thành viên
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-amber-900/10 border border-amber-700/20">
+              <p class="text-xs font-extrabold text-amber-800">Đồng</p>
+              <p class="text-[11px] font-semibold text-amber-700">0+ điểm</p>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-100 border border-slate-300/80">
+              <p class="text-xs font-extrabold text-slate-700">Bạc</p>
+              <p class="text-[11px] font-semibold text-slate-500">100+ điểm</p>
+            </div>
+            <div class="p-2 rounded-xl bg-amber-50 border border-amber-300">
+              <p class="text-xs font-extrabold text-amber-600">Vàng</p>
+              <p class="text-[11px] font-semibold text-amber-600">500+ điểm</p>
+            </div>
+            <div class="p-2 rounded-xl bg-cyan-50 border border-cyan-300">
+              <p class="text-xs font-extrabold text-cyan-700">Kim Cương</p>
+              <p class="text-[11px] font-semibold text-cyan-600">1500+ điểm</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: LỊCH SỬ (GET /api/history?limit=...)                       -->
+      <!-- ================================================================= -->
+      <section id="tab-history" class="tab-panel hidden space-y-4 animate-fade-up">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Lịch sử quét rác</h2>
+            <p class="text-xs text-slate-500">Xác nhận bỏ rác trực tiếp để nhận điểm</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="history-limit" onchange="loadHistory()" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-eco-500">
+              <option value="20" selected>20 gần nhất</option>
+              <option value="50">50 gần nhất</option>
+              <option value="100">100 gần nhất</option>
+            </select>
+            <button onclick="loadHistory()" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-eco-600 transition shadow-2xs" title="Làm mới">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="grid grid-cols-3 p-1 rounded-2xl bg-slate-200/70">
+          <button data-hfilter="all" onclick="setHistoryFilter('all')" class="hist-filter-btn py-2 rounded-xl text-xs font-bold transition bg-white text-slate-900 shadow-2xs">Tất cả</button>
+          <button data-hfilter="unconfirmed" onclick="setHistoryFilter('unconfirmed')" class="hist-filter-btn py-2 rounded-xl text-xs font-bold transition text-slate-600">Chưa xác nhận</button>
+          <button data-hfilter="confirmed" onclick="setHistoryFilter('confirmed')" class="hist-filter-btn py-2 rounded-xl text-xs font-bold transition text-slate-600">Đã xác nhận</button>
+        </div>
+
+        <div id="history-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 5: TÀI KHOẢN & CÀI ĐẶT API (/api/me, Login/Register, Debug)   -->
+      <!-- ================================================================= -->
+      <section id="tab-profile" class="tab-panel hidden space-y-4 animate-fade-up">
+
+        <!-- A. AUTH FORM (Visible when logged OUT) -->
+        <div id="profile-auth-card" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+          <div class="text-center">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-eco-100 text-eco-700 flex items-center justify-center mb-2">
+              <i data-lucide="user-check" class="w-6 h-6"></i>
+            </div>
+            <h2 id="auth-form-title" class="text-lg font-extrabold text-slate-900">Đăng nhập EcoSort AI</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Tích điểm xanh, thăng hạng & lưu lịch sử quét</p>
+          </div>
+
+          <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100">
+            <button id="auth-tab-login" type="button" onclick="setAuthMode('login')" class="py-2 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-2xs">Đăng nhập</button>
+            <button id="auth-tab-register" type="button" onclick="setAuthMode('register')" class="py-2 rounded-lg text-xs font-bold transition text-slate-500">Đăng ký</button>
+          </div>
+
+          <form id="auth-form" onsubmit="submitAuthForm(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tên đăng nhập</label>
+              <input type="text" id="auth-username" required minlength="3" maxlength="50" placeholder="Ít nhất 3 ký tự" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-eco-500/30 focus:border-eco-500" />
+            </div>
+
+            <div id="auth-email-group" class="hidden">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Email <span class="font-normal text-slate-400">(không bắt buộc)</span></label>
+              <input type="email" id="auth-email" maxlength="120" placeholder="email@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-eco-500/30 focus:border-eco-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
+              <input type="password" id="auth-password" required minlength="6" maxlength="72" placeholder="Ít nhất 6 ký tự (tối đa 72 byte)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-eco-500/30 focus:border-eco-500" />
+            </div>
+
+            <p id="auth-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3"></p>
+
+            <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-2xl bg-eco-600 hover:bg-eco-700 text-white font-bold text-sm shadow-md shadow-eco-600/20 transition flex items-center justify-center gap-2">
+              <span>Đăng nhập</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- B. USER DASHBOARD (Visible when logged IN) -->
+        <div id="profile-dashboard-card" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-5">
+          <!-- Header -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div id="prof-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-eco-500 to-eco-800 text-white font-extrabold text-xl flex items-center justify-center shadow-md shadow-eco-600/20 shrink-0">U</div>
+              <div class="min-w-0">
+                <h3 id="prof-username" class="text-lg font-extrabold text-slate-900 truncate">username</h3>
+                <div class="mt-1 flex items-center gap-2">
+                  <span id="prof-rank-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold border">Đồng</span>
+                </div>
+              </div>
+            </div>
+            <button onclick="logout()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition shrink-0">
+              Đăng xuất
+            </button>
+          </div>
+
+          <!-- Next Rank Progress -->
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-slate-600">Tiến độ thăng hạng</span>
+              <span id="prof-next-rank-pct" class="text-eco-700">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="prof-next-rank-bar" class="h-full bg-gradient-to-r from-eco-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p id="prof-next-rank-text" class="text-xs text-slate-600 font-medium"></p>
+          </div>
+
+          <!-- Daily Point Cap Tracker -->
+          <div class="p-4 rounded-2xl bg-eco-50/70 border border-eco-100 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-eco-900 flex items-center gap-1.5">
+                <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i> Điểm hôm nay
+              </span>
+              <span id="prof-daily-text" class="text-eco-800">0 / 100 điểm</span>
+            </div>
+            <div class="w-full h-2 bg-eco-200/70 rounded-full overflow-hidden">
+              <div id="prof-daily-bar" class="h-full bg-eco-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p id="prof-daily-cap-badge" class="hidden text-[11px] font-bold text-amber-700">🎉 Bạn đã đạt giới hạn 100 điểm hôm nay, mai quay lại nhé!</p>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+              <p class="text-[11px] font-semibold text-slate-500">Tổng điểm xanh</p>
+              <p id="stat-total-points" class="text-xl font-extrabold text-eco-700 mt-0.5">0</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+              <p class="text-[11px] font-semibold text-slate-500">Tổng lượt quét</p>
+              <p id="stat-total-scans" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+              <p class="text-[11px] font-semibold text-slate-500">Đã xác nhận bỏ rác</p>
+              <p id="stat-confirmed-scans" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+              <p class="text-[11px] font-semibold text-slate-500">Tỷ lệ xác nhận</p>
+              <p id="stat-confirm-rate" class="text-xl font-extrabold text-slate-900 mt-0.5">0%</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- C. COLLAPSIBLE SETTINGS & API DEBUG PANEL -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <button onclick="toggleSettingsPanel()" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="settings-2" class="w-4 h-4 text-eco-600"></i>
+              <span class="text-sm font-extrabold text-slate-900">Cài đặt & API Debug</span>
+              <span id="debug-count-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-mono font-bold">0</span>
+            </div>
+            <i id="settings-chevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform"></i>
+          </button>
+
+          <div id="settings-panel" class="hidden border-t border-slate-100 p-4 space-y-4">
+            <!-- Base URL -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold text-slate-700">Base URL Backend</label>
+              <div class="flex gap-2">
+                <input type="url" id="config-base-url" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono focus:outline-none focus:border-eco-500" />
+                <button onclick="saveBaseUrl()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Lưu</button>
+              </div>
+            </div>
+
+            <!-- Health Check & Model Labels -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">Trạng thái Backend</span>
+                <button onclick="checkHealth(true)" class="px-3 py-1.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-[11px] font-bold transition">
+                  Kiểm tra (/api/health)
+                </button>
+              </div>
+              <div id="settings-model-labels" class="text-[11px] text-slate-500 font-mono">Chưa có danh sách model_labels.</div>
+            </div>
+
+            <!-- Demo Mode Toggle (OFF by default) -->
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+              <div>
+                <p class="text-xs font-extrabold text-amber-900">Chế độ Demo (Dữ liệu mẫu)</p>
+                <p class="text-[11px] text-amber-700">Mô phỏng 10 API theo đúng seed.py khi backend offline</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="demo-mode-toggle" class="sr-only peer" onchange="toggleDemoMode(this.checked)" />
+                <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+              </label>
+            </div>
+
+            <!-- API Debug Log -->
+            <div class="rounded-2xl bg-slate-900 text-slate-100 overflow-hidden">
+              <div class="px-3.5 py-2.5 bg-slate-950 flex items-center justify-between text-[11px]">
+                <span class="font-bold text-eco-400 flex items-center gap-1.5"><i data-lucide="terminal" class="w-3.5 h-3.5"></i> API Debug Log</span>
+                <button onclick="clearDebugLog()" class="text-rose-400 hover:text-rose-300 font-semibold">Xóa log</button>
+              </div>
+              <div id="debug-log-entries" class="max-h-64 overflow-y-auto divide-y divide-slate-800 p-2.5 font-mono text-[11px] space-y-1.5">
+                <p class="text-slate-500 text-center py-4">Chưa có request nào.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- FIXED 5-TAB BOTTOM NAVIGATION BAR                                   -->
+    <!-- =================================================================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 flex justify-center pointer-events-none">
+      <div class="w-full max-w-lg bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.05)] pointer-events-auto">
+        <button data-tab="classify" class="nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl transition">
+          <i data-lucide="scan-line" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-0.5">Quét rác</span>
+        </button>
+        <button data-tab="library" class="nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl transition">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-0.5">Thư viện</span>
+        </button>
+        <button data-tab="leaderboard" class="nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl transition">
+          <i data-lucide="trophy" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-0.5">Xếp hạng</span>
+        </button>
+        <button data-tab="history" class="nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl transition">
+          <i data-lucide="history" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-0.5">Lịch sử</span>
+        </button>
+        <button data-tab="profile" class="nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl transition">
+          <i data-lucide="user-circle" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-0.5">Tài khoản</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: WEBRTC LIVE CAMERA CAPTURE                                   -->
+  <!-- ===================================================================== -->
+  <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 w-full max-w-md rounded-3xl overflow-hidden border border-slate-700 shadow-2xl animate-fade-up">
+      <div class="px-4 py-3 flex items-center justify-between border-b border-slate-800 text-white">
+        <span class="text-sm font-bold flex items-center gap-2"><i data-lucide="camera" class="w-4 h-4 text-eco-400"></i> Chụp ảnh rác</span>
+        <button onclick="closeCameraModal()" class="p-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="relative bg-black aspect-[4/3] flex items-center justify-center">
+        <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+      </div>
+      <div class="p-4 flex items-center justify-between gap-3">
+        <button onclick="triggerNativeCamera()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">
+          Camera mặc định
+        </button>
+        <button onclick="captureCameraPhoto()" class="flex-1 py-2.5 rounded-xl bg-eco-600 hover:bg-eco-500 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-eco-600/30 transition active:scale-95">
+          <i data-lucide="aperture" class="w-5 h-5"></i> Chụp ảnh
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: LIBRARY ITEM DETAIL (GET /api/library/{code})                -->
+  <!-- ===================================================================== -->
+  <div id="library-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeLibraryModal()">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col animate-fade-up">
+      <div id="lib-modal-header" class="px-5 py-4 bg-eco-600 text-white flex items-start justify-between gap-3">
+        <div>
+          <span id="lib-modal-code" class="text-[10px] font-mono font-bold uppercase bg-white/20 px-2.5 py-0.5 rounded-full">CODE</span>
+          <h3 id="lib-modal-title" class="text-lg font-extrabold mt-1">Đang tải...</h3>
+          <p id="lib-modal-group" class="text-xs text-white/90 font-medium"></p>
+        </div>
+        <button onclick="closeLibraryModal()" class="p-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="lib-modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: HEALTH STATUS & MODEL LABELS                                 -->
+  <!-- ===================================================================== -->
+  <div id="health-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeHealthModal()">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-5 space-y-4 animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="activity" class="w-4 h-4 text-eco-600"></i> Trạng thái Hệ thống
+        </h3>
+        <button onclick="closeHealthModal()" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="health-modal-content" class="space-y-3 text-xs"></div>
+      <button onclick="checkHealth(true)" class="w-full py-2.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-xs font-bold transition">
+        Kiểm tra lại ngay
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST CONTAINER                                                       -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. CONSTANTS MATCHING EXACT BACKEND (main.py & seed.py)
+     * =========================================================================
+     */
+    const DEFAULT_BASE_URL = 'https://project37-production-00aee531.up.railway.app';
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+    const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+    const DAILY_POINT_CAP = 100;
+    const POINTS_PER_CONFIRM = 10;
+
+    const POINTS_MULTIPLIER = {
+      plastic: 1.0,
+      paper: 1.0,
+      cardboard: 1.0,
+      metal: 1.2,
+      glass: 1.5,
+      trash: 1.0,
+      organic: 1.0,
+    };
+
+    const RANK_TIERS = [
+      { name: 'Đồng', min: 0, badgeClass: 'bg-amber-900/10 text-amber-800 border-amber-700/30' },
+      { name: 'Bạc', min: 100, badgeClass: 'bg-slate-100 text-slate-700 border-slate-300' },
+      { name: 'Vàng', min: 500, badgeClass: 'bg-amber-50 text-amber-600 border-amber-300' },
+      { name: 'Kim Cương', min: 1500, badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-300' },
+    ];
+
+    const GROUP_META = {
+      tai_che: { label: 'Tái chế', badge: 'bg-blue-50 text-blue-700 border-blue-200', header: 'bg-blue-600' },
+      huu_co: { label: 'Hữu cơ', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', header: 'bg-emerald-600' },
+      khong_tai_che: { label: 'Không tái chế', badge: 'bg-slate-100 text-slate-700 border-slate-300', header: 'bg-slate-700' },
+    };
+
+    const WASTE_ICONS = {
+      plastic: 'milk',
+      paper: 'file-text',
+      cardboard: 'package',
+      metal: 'wrench',
+      glass: 'wine',
+      trash: 'trash-2',
+      organic: 'sprout',
+      unknown: 'help-circle',
+    };
+
+    // Exact seed.py data for Demo Mode
+    const SEED_WASTE = [
+      { code: 'plastic', name: 'Nhựa', group: 'tai_che', bin_color: 'Xanh dương', instructions: 'Tráng sơ, bỏ nắp, ép dẹp rồi cho vào thùng tái chế.' },
+      { code: 'paper', name: 'Giấy', group: 'tai_che', bin_color: 'Vàng', instructions: 'Giữ khô, tránh dính dầu mỡ rồi cho vào thùng giấy.' },
+      { code: 'cardboard', name: 'Bìa carton', group: 'tai_che', bin_color: 'Nâu', instructions: 'Làm phẳng thùng, giữ khô rồi đem đến điểm thu gom.' },
+      { code: 'metal', name: 'Kim loại', group: 'tai_che', bin_color: 'Xám', instructions: 'Làm sạch lon, ép dẹp nếu được rồi cho vào thùng kim loại.' },
+      { code: 'glass', name: 'Thủy tinh', group: 'tai_che', bin_color: 'Xanh lá', instructions: 'Tráng sạch, bọc kỹ nếu vỡ rồi bỏ riêng.' },
+      { code: 'trash', name: 'Rác thông thường', group: 'khong_tai_che', bin_color: 'Đen', instructions: 'Rác không tái chế được: cho vào túi kín rồi bỏ vào thùng rác chung.' },
+      { code: 'organic', name: 'Rác hữu cơ', group: 'huu_co', bin_color: 'Xanh lục', instructions: 'Cho vào thùng rác hữu cơ hoặc ủ phân.' },
+    ];
+
+    /**
+     * =========================================================================
+     * 2. APPLICATION STATE
+     * =========================================================================
+     */
+    const state = {
+      activeTab: 'classify',
+      baseUrl: localStorage.getItem('ecosort_base_url') || DEFAULT_BASE_URL,
+      demoMode: localStorage.getItem('ecosort_demo_mode') === 'true', // OFF by default
+      token: localStorage.getItem('ecosort_token') || null,
+      me: null,
+      health: { ok: false, labels: [] },
+      selectedFile: null,
+      lastScan: null,
+      library: [],
+      libraryMap: {},
+      libraryFilter: 'all',
+      history: [],
+      historyFilter: 'all',
+      authMode: 'login',
+      debugLogs: [],
+      cameraStream: null,
+      // Demo Mode simulation store
+      demo: {
+        user: { id: 1, username: 'minhanh_eco', total_points: 120, points_today: 20, total_scans: 5, confirmed_scans: 3 },
+        nextScanId: 105,
+        history: [
+          { id: 104, label: 'glass', confidence: 0.94, is_confirmed: false, created_at: new Date(Date.now() - 1800 * 1000).toISOString() },
+          { id: 103, label: 'plastic', confidence: 0.96, is_confirmed: true, created_at: new Date(Date.now() - 7200 * 1000).toISOString() },
+          { id: 102, label: 'unknown', confidence: 0.61, is_confirmed: false, created_at: new Date(Date.now() - 18000 * 1000).toISOString() },
+          { id: 101, label: 'metal', confidence: 0.89, is_confirmed: true, created_at: new Date(Date.now() - 86400 * 1000).toISOString() },
+        ],
+        leaderboard: [
+          { position: 1, username: 'hoangnam_green', total_points: 640, rank: 'Vàng' },
+          { position: 2, username: 'minhanh_eco', total_points: 120, rank: 'Bạc' },
+          { position: 3, username: 'thuha_recycle', total_points: 90, rank: 'Đồng' },
+          { position: 4, username: 'quocbao99', total_points: 45, rank: 'Đồng' },
+        ]
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 3. HELPER FUNCTIONS
+     * =========================================================================
+     */
+    function getPointsForCode(code) {
+      const mult = POINTS_MULTIPLIER[code] ?? 1.0;
+      return Math.round(POINTS_PER_CONFIRM * mult);
+    }
+
+    function getRankMeta(rankName) {
+      return RANK_TIERS.find(r => r.name === rankName) || RANK_TIERS[0];
+    }
+
+    function getBinColorStyle(binColor = '') {
+      const c = (binColor || '').toLowerCase();
+      if (c.includes('xanh dương')) return { dot: 'bg-blue-600', pill: 'bg-blue-50 text-blue-800 border-blue-200', binBg: 'bg-blue-600' };
+      if (c.includes('vàng')) return { dot: 'bg-amber-400', pill: 'bg-amber-50 text-amber-800 border-amber-200', binBg: 'bg-amber-500' };
+      if (c.includes('nâu')) return { dot: 'bg-amber-800', pill: 'bg-orange-50 text-amber-900 border-amber-300', binBg: 'bg-amber-800' };
+      if (c.includes('xám')) return { dot: 'bg-slate-500', pill: 'bg-slate-100 text-slate-800 border-slate-300', binBg: 'bg-slate-600' };
+      if (c.includes('xanh lá')) return { dot: 'bg-green-600', pill: 'bg-green-50 text-green-800 border-green-200', binBg: 'bg-green-600' };
+      if (c.includes('xanh lục')) return { dot: 'bg-emerald-600', pill: 'bg-emerald-50 text-emerald-800 border-emerald-200', binBg: 'bg-emerald-600' };
+      if (c.includes('đen')) return { dot: 'bg-slate-900', pill: 'bg-slate-200 text-slate-900 border-slate-400', binBg: 'bg-slate-900' };
+      return { dot: 'bg-eco-600', pill: 'bg-eco-50 text-eco-800 border-eco-200', binBg: 'bg-eco-600' };
+    }
+
+    // Properly parse UTC created_at (append Z if missing timezone) to Asia/Ho_Chi_Minh (GMT+7)
+    function formatVnDateTime(isoStr) {
+      if (!isoStr) return '';
+      let normalized = String(isoStr).trim();
+      if (!/[zZ]$|[+-]\d{2}:?\d{2}$/.test(normalized)) {
+        normalized += 'Z';
+      }
+      const d = new Date(normalized);
+      if (isNaN(d.getTime())) return isoStr;
+      return d.toLocaleString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        hour: '2-digit',
+        minute: '2-digit',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-eco-800 text-white border-eco-700',
+        error: 'bg-rose-700 text-white border-rose-600',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        info: 'bg-slate-900 text-white border-slate-800',
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold text-center animate-fade-up ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3400);
+    }
+
+    function triggerConfetti() {
+      const colors = ['#10B981', '#F59E0B', '#3B82F6', '#06B6D4', '#EC4899'];
+      for (let i = 0; i < 28; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = (15 + Math.random() * 70) + 'vw';
+        piece.style.top = (15 + Math.random() * 20) + 'vh';
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDelay = (Math.random() * 0.25) + 's';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 1600);
+      }
+    }
+
+    function computeDemoRank(pts) {
+      let current = RANK_TIERS[0];
+      for (const r of RANK_TIERS) {
+        if (pts >= r.min) current = r;
+      }
+      const higher = RANK_TIERS.find(r => r.min > pts);
+      return {
+        rank: current.name,
+        next_rank: higher ? { name: higher.name, points_needed: higher.min - pts } : null,
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 4. API CLIENT & DEBUG LOGGER
+     * =========================================================================
+     */
+    function addDebugLog(entry) {
+      state.debugLogs.unshift({
+        id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        time: new Date().toLocaleTimeString('vi-VN'),
+        ...entry,
+      });
+      if (state.debugLogs.length > 25) state.debugLogs.pop();
+      renderDebugLogs();
+    }
+
+    function renderDebugLogs() {
+      document.getElementById('debug-count-badge').textContent = state.debugLogs.length;
+      const container = document.getElementById('debug-log-entries');
+      if (!state.debugLogs.length) {
+        container.innerHTML = '<p class="text-slate-500 text-center py-4">Chưa có request nào.</p>';
+        return;
+      }
+      container.innerHTML = state.debugLogs.map(log => {
+        const statusColor = log.ok ? 'text-eco-400' : 'text-rose-400';
+        const pretty = typeof log.body === 'string' ? log.body : JSON.stringify(log.body, null, 2);
+        return `
+          <details class="py-1.5 group">
+            <summary class="flex items-center justify-between gap-2 cursor-pointer list-none">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-bold text-[10px]">${log.method}</span>
+                <span class="text-slate-200 truncate">${log.path}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 text-[10px]">
+                <span class="${statusColor} font-bold">${log.status}</span>
+                <span class="text-slate-500">${log.duration}ms</span>
+                <span class="text-slate-500">${log.time}</span>
+              </div>
+            </summary>
+            <pre class="mt-2 p-2 rounded-lg bg-slate-950 text-slate-300 text-[10px] overflow-x-auto max-h-40">${pretty.replace(/</g, '&lt;')}</pre>
+          </details>
+        `;
+      }).join('');
+    }
+
+    function clearDebugLog() {
+      state.debugLogs = [];
+      renderDebugLogs();
+    }
+
+    function handleAuthExpired() {
+      if (!state.token) return;
+      state.token = null;
+      state.me = null;
+      localStorage.removeItem('ecosort_token');
+      updateAuthUI();
+      showToast('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại', 'warning');
+    }
+
+    async function apiFetch(path, options = {}, { handle401 = true } = {}) {
+      const cleanBase = state.baseUrl.replace(/\/+$/, '');
+      const url = `${cleanBase}${path}`;
+      const method = options.method || 'GET';
+      const headers = new Headers(options.headers || {});
+
+      if (state.token && !headers.has('Authorization')) {
+        headers.set('Authorization', `Bearer ${state.token}`);
+      }
+
+      const start = performance.now();
+      try {
+        const res = await fetch(url, { ...options, headers });
+        const duration = Math.round(performance.now() - start);
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json() : await res.text();
+
+        addDebugLog({ method, path, status: res.status, ok: res.ok, duration, body: data });
+
+        if (res.status === 401 && handle401 && state.token) {
+          handleAuthExpired();
+        }
+
+        if (!res.ok) {
+          const detail = data && typeof data === 'object' ? data.detail : data;
+          const msg = Array.isArray(detail)
+            ? detail.map(d => d.msg || JSON.stringify(d)).join(', ')
+            : (detail || `Lỗi HTTP ${res.status}`);
+          const err = new Error(String(msg));
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      } catch (err) {
+        if (!err.status) {
+          const duration = Math.round(performance.now() - start);
+          addDebugLog({ method, path, status: 'NET/ERR', ok: false, duration, body: err.message });
+        }
+        throw err;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. HEALTH CHECK (GET /api/health)
+     * =========================================================================
+     */
+    async function checkHealth(showFeedback = false) {
+      const pill = document.getElementById('health-pill');
+      const dot = document.getElementById('health-dot');
+      const label = document.getElementById('health-label');
+
+      if (state.demoMode) {
+        state.health = { ok: true, labels: SEED_WASTE.map(w => w.code) };
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition active:scale-95 bg-amber-50 text-amber-800 border-amber-200';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        label.textContent = 'Demo Mode';
+        updateHealthDisplays();
+        if (showFeedback) showToast('Đang chạy Chế độ Demo (mô phỏng seed.py).', 'warning');
+        return;
+      }
+
+      label.textContent = 'Kiểm tra...';
+      dot.className = 'w-2 h-2 rounded-full bg-slate-400 animate-pulse';
+
+      try {
+        const res = await apiFetch('/api/health', {}, { handle401: false });
+        state.health = { ok: res.status === 'ok', labels: Array.isArray(res.model_labels) ? res.model_labels : [] };
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition active:scale-95 bg-eco-50 text-eco-800 border-eco-200';
+        dot.className = 'w-2 h-2 rounded-full bg-eco-500';
+        label.textContent = 'API Online';
+        updateHealthDisplays();
+        if (showFeedback) showToast('Backend đang hoạt động bình thường!', 'success');
+      } catch {
+        state.health = { ok: false, labels: [] };
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition active:scale-95 bg-rose-50 text-rose-700 border-rose-200';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        label.textContent = 'API Offline';
+        updateHealthDisplays();
+        if (showFeedback) showToast('Không thể kết nối tới API. Bạn có thể bật Chế độ Demo trong Tài khoản.', 'error');
+      }
+    }
+
+    function updateHealthDisplays() {
+      const labelsHtml = state.health.labels.length
+        ? state.health.labels.map(l => `<span class="inline-block px-2 py-0.5 rounded-md bg-eco-50 text-eco-800 border border-eco-200 font-mono text-[10px] font-bold mr-1 mb-1">${l}</span>`).join('')
+        : '<span class="text-slate-400">Không có dữ liệu</span>';
+
+      document.getElementById('settings-model-labels').innerHTML = `<div><span class="font-sans font-semibold text-slate-600">Model labels:</span><div class="mt-1">${labelsHtml}</div></div>`;
+      document.getElementById('health-modal-content').innerHTML = `
+        <div class="p-3 rounded-2xl ${state.health.ok ? 'bg-eco-50 text-eco-900 border border-eco-200' : 'bg-rose-50 text-rose-800 border border-rose-200'} font-bold">
+          Trạng thái: ${state.demoMode ? 'Chế độ Demo' : (state.health.ok ? 'Online (status: ok)' : 'Offline / Lỗi kết nối')}
+        </div>
+        <div>
+          <p class="font-bold text-slate-700 mb-1.5">Nhãn AI hỗ trợ (model_labels):</p>
+          <div>${labelsHtml}</div>
+        </div>
+      `;
+    }
+
+    function openHealthModal() {
+      updateHealthDisplays();
+      document.getElementById('health-modal').classList.remove('hidden');
+    }
+    function closeHealthModal() {
+      document.getElementById('health-modal').classList.add('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * 6. AUTH & USER DASHBOARD (/api/register, /api/login, /api/me)
+     * =========================================================================
+     */
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isLogin = mode === 'login';
+      document.getElementById('auth-form-title').textContent = isLogin ? 'Đăng nhập EcoSort AI' : 'Tạo tài khoản mới';
+      document.getElementById('auth-submit-btn').innerHTML = `<span>${isLogin ? 'Đăng nhập' : 'Đăng ký & Đăng nhập'}</span>`;
+      document.getElementById('auth-email-group').classList.toggle('hidden', isLogin);
+      document.getElementById('auth-error-msg').classList.add('hidden');
+
+      document.getElementById('auth-tab-login').className = isLogin
+        ? 'py-2 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-2xs'
+        : 'py-2 rounded-lg text-xs font-bold transition text-slate-500';
+      document.getElementById('auth-tab-register').className = !isLogin
+        ? 'py-2 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-2xs'
+        : 'py-2 rounded-lg text-xs font-bold transition text-slate-500';
+    }
+
+    async function submitAuthForm(e) {
+      e.preventDefault();
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const emailRaw = document.getElementById('auth-email').value.trim();
+      const email = emailRaw.length > 0 ? emailRaw : null;
+      const errEl = document.getElementById('auth-error-msg');
+      const btn = document.getElementById('auth-submit-btn');
+
+      errEl.classList.add('hidden');
+
+      // Client-side validation matching backend RegisterIn
+      if (username.length < 3 || username.length > 50) {
+        errEl.textContent = 'Tên đăng nhập phải từ 3 đến 50 ký tự.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (password.length < 6) {
+        errEl.textContent = 'Mật khẩu phải có ít nhất 6 ký tự.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (new TextEncoder().encode(password).length > 72) {
+        errEl.textContent = 'Mật khẩu quá dài (tối đa 72 byte UTF-8).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> <span>Đang xử lý...</span>`;
+      lucide.createIcons();
+
+      try {
+        if (state.demoMode) {
+          state.demo.user.username = username;
+          state.token = 'demo-bearer-token';
+          localStorage.setItem('ecosort_token', state.token);
+          await loadMe();
+          await loadHistory();
+          showToast(state.authMode === 'login' ? 'Đăng nhập thành công (Demo)!' : 'Đăng ký & đăng nhập thành công (Demo)!', 'success');
+          return;
+        }
+
+        if (state.authMode === 'register') {
+          await apiFetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password, email }),
+          }, { handle401: false });
+          showToast('Đăng ký thành công! Đang tự động đăng nhập...', 'success');
+        }
+
+        // Login (or auto-login right after register)
+        const loginRes = await apiFetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        }, { handle401: false });
+
+        const token = loginRes?.data?.access_token;
+        if (!token) throw new Error('Không nhận được access_token từ server.');
+
+        state.token = token;
+        localStorage.setItem('ecosort_token', token);
+        document.getElementById('auth-password').value = '';
+
+        await loadMe();
+        await loadHistory();
+        showToast('Đăng nhập thành công!', 'success');
+      } catch (err) {
+        errEl.textContent = err.message || 'Thao tác thất bại.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>${state.authMode === 'login' ? 'Đăng nhập' : 'Đăng ký & Đăng nhập'}</span>`;
+      }
+    }
+
+    async function loadMe() {
+      if (!state.token) {
+        state.me = null;
+        updateAuthUI();
+        return;
+      }
+
+      if (state.demoMode) {
+        const u = state.demo.user;
+        const rInfo = computeDemoRank(u.total_points);
+        state.me = {
+          id: u.id,
+          username: u.username,
+          total_points: u.total_points,
+          rank: rInfo.rank,
+          next_rank: rInfo.next_rank,
+          points_today: u.points_today,
+          daily_cap: DAILY_POINT_CAP,
+          total_scans: u.total_scans,
+          confirmed_scans: u.confirmed_scans,
+        };
+        updateAuthUI();
+        return;
+      }
+
+      try {
+        const res = await apiFetch('/api/me');
+        state.me = res.data || null;
+      } catch {
+        // 401 already handled in apiFetch
+      }
+      updateAuthUI();
+    }
+
+    function logout() {
+      state.token = null;
+      state.me = null;
+      state.history = [];
+      localStorage.removeItem('ecosort_token');
+      updateAuthUI();
+      renderHistoryList();
+      showToast('Đã đăng xuất tài khoản.', 'info');
+    }
+
+    function handleHeaderUserClick() {
+      switchTab('profile');
+    }
+
+    function updateAuthUI() {
+      const m = state.me;
+      const headerLabel = document.getElementById('header-user-label');
+      const scanBanner = document.getElementById('scan-user-banner');
+      const authCard = document.getElementById('profile-auth-card');
+      const dashCard = document.getElementById('profile-dashboard-card');
+
+      if (!m) {
+        headerLabel.textContent = 'Đăng nhập';
+        scanBanner.classList.add('hidden');
+        authCard.classList.remove('hidden');
+        dashCard.classList.add('hidden');
+        return;
+      }
+
+      // Header pill
+      headerLabel.textContent = `${m.total_points} đ • ${m.rank || 'Đồng'}`;
+
+      // Calculate rank progress percentage
+      const currentTier = getRankMeta(m.rank);
+      let rankPct = 100;
+      let nextRankText = '🎉 Đã đạt hạng cao nhất: Kim Cương';
+      if (m.next_rank) {
+        const nextTier = getRankMeta(m.next_rank.name);
+        const span = Math.max(1, nextTier.min - currentTier.min);
+        const gained = Math.max(0, m.total_points - currentTier.min);
+        rankPct = Math.min(100, Math.round((gained / span) * 100));
+        nextRankText = `Cần thêm ${m.next_rank.points_needed} điểm để lên hạng ${m.next_rank.name}`;
+      }
+
+      const dailyCap = m.daily_cap || DAILY_POINT_CAP;
+      const dailyPct = Math.min(100, Math.round(((m.points_today || 0) / dailyCap) * 100));
+      const rate = m.total_scans > 0 ? Math.round((m.confirmed_scans / m.total_scans) * 100) : 0;
+
+      // Scan Tab Compact Banner
+      scanBanner.classList.remove('hidden');
+      document.getElementById('scan-banner-rank').textContent = m.rank || 'Đồng';
+      document.getElementById('scan-banner-name').textContent = m.username;
+      document.getElementById('scan-banner-next').textContent = nextRankText;
+      document.getElementById('scan-banner-points').textContent = `${m.total_points} đ`;
+      document.getElementById('scan-banner-today').textContent = `${m.points_today} / ${dailyCap} đ`;
+      document.getElementById('scan-banner-today-bar').style.width = `${dailyPct}%`;
+
+      // Profile Dashboard
+      authCard.classList.add('hidden');
+      dashCard.classList.remove('hidden');
+      document.getElementById('prof-avatar').textContent = (m.username[0] || 'U').toUpperCase();
+      document.getElementById('prof-username').textContent = m.username;
+
+      const badgeEl = document.getElementById('prof-rank-badge');
+      badgeEl.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${currentTier.badgeClass}`;
+      badgeEl.textContent = `Hạng ${m.rank || 'Đồng'}`;
+
+      document.getElementById('prof-next-rank-pct').textContent = `${rankPct}%`;
+      document.getElementById('prof-next-rank-bar').style.width = `${rankPct}%`;
+      document.getElementById('prof-next-rank-text').textContent = nextRankText;
+
+      document.getElementById('prof-daily-text').textContent = `${m.points_today} / ${dailyCap} điểm`;
+      document.getElementById('prof-daily-bar').style.width = `${dailyPct}%`;
+      document.getElementById('prof-daily-cap-badge').classList.toggle('hidden', m.points_today < dailyCap);
+
+      document.getElementById('stat-total-points').textContent = m.total_points;
+      document.getElementById('stat-total-scans').textContent = m.total_scans;
+      document.getElementById('stat-confirmed-scans').textContent = m.confirmed_scans;
+      document.getElementById('stat-confirm-rate').textContent = `${rate}%`;
+    }
+
+    /**
+     * =========================================================================
+     * 7. TAB 1: CAMERA, CLASSIFY & CONFIRM DISPOSAL
+     * =========================================================================
+     */
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('dropzone').classList.add('border-eco-500', 'bg-eco-50/40');
+    }
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById('dropzone').classList.remove('border-eco-500', 'bg-eco-50/40');
+    }
+    function handleDrop(e) {
+      e.preventDefault();
+      handleDragLeave(e);
+      const file = e.dataTransfer.files?.[0];
+      if (file) validateAndSetFile(file);
+    }
+    function handleFileSelect(e) {
+      const file = e.target.files?.[0];
+      if (file) validateAndSetFile(file);
+    }
+
+    function validateAndSetFile(file) {
+      if (!ALLOWED_MIME.includes(file.type)) {
+        showToast('Chỉ hỗ trợ ảnh định dạng JPEG, PNG hoặc WEBP.', 'error');
+        return;
+      }
+      if (file.size === 0) {
+        showToast('File ảnh rỗng.', 'error');
+        return;
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        showToast('Ảnh vượt quá giới hạn 5MB. Vui lòng chọn ảnh nhỏ hơn.', 'error');
+        return;
+      }
+
+      state.selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('preview-image').src = ev.target.result;
+        document.getElementById('upload-placeholder').classList.add('hidden');
+        document.getElementById('preview-container').classList.remove('hidden');
+        document.getElementById('btn-classify').disabled = false;
+        document.getElementById('classify-result-container').classList.add('hidden');
+        document.getElementById('file-meta-hint').textContent = `${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSelectedImage(e) {
+      if (e) e.stopPropagation();
+      state.selectedFile = null;
+      state.lastScan = null;
+      document.getElementById('file-input').value = '';
+      document.getElementById('native-camera-input').value = '';
+      document.getElementById('preview-container').classList.add('hidden');
+      document.getElementById('upload-placeholder').classList.remove('hidden');
+      document.getElementById('btn-classify').disabled = true;
+      document.getElementById('classify-result-container').classList.add('hidden');
+      document.getElementById('file-meta-hint').textContent = 'Kéo thả ảnh hoặc chụp rõ vật thể để đạt độ tin cậy ≥ 80%.';
+    }
+
+    // WebRTC Camera Modal with native fallback
+    async function openCameraModal() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        triggerNativeCamera();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        state.cameraStream = stream;
+        const video = document.getElementById('camera-video');
+        video.srcObject = stream;
+        document.getElementById('camera-modal').classList.remove('hidden');
+        lucide.createIcons();
+      } catch {
+        triggerNativeCamera();
+      }
+    }
+
+    function triggerNativeCamera() {
+      closeCameraModal();
+      document.getElementById('native-camera-input').click();
+    }
+
+    function closeCameraModal() {
+      if (state.cameraStream) {
+        state.cameraStream.getTracks().forEach(t => t.stop());
+        state.cameraStream = null;
+      }
+      document.getElementById('camera-modal').classList.add('hidden');
+    }
+
+    function captureCameraPhoto() {
+      const video = document.getElementById('camera-video');
+      const canvas = document.getElementById('camera-canvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        if (blob) {
+          const file = new File([blob], `camera_${Date.now()}.jpg`, { type: 'image/jpeg' });
+          closeCameraModal();
+          validateAndSetFile(file);
+        }
+      }, 'image/jpeg', 0.9);
+    }
+
+    async function classifyWaste() {
+      if (!state.selectedFile) return;
+
+      const overlay = document.getElementById('scanning-overlay');
+      const btn = document.getElementById('btn-classify');
+      overlay.classList.remove('hidden');
+      btn.disabled = true;
+
+      try {
+        let data;
+        if (state.demoMode) {
+          await new Promise(r => setTimeout(r, 950));
+          const isUnknown = Math.random() < 0.15;
+          const scanId = state.demo.nextScanId++;
+          if (isUnknown) {
+            data = { scan_id: scanId, predicted_class: 'unknown', confidence: 0.64, guide: null };
+          } else {
+            const pick = SEED_WASTE[Math.floor(Math.random() * SEED_WASTE.length)];
+            data = { scan_id: scanId, predicted_class: pick.code, confidence: 0.84 + Math.random() * 0.15, guide: pick };
+          }
+          if (state.token) {
+            state.demo.user.total_scans += 1;
+            state.demo.history.unshift({
+              id: scanId,
+              label: data.predicted_class,
+              confidence: data.confidence,
+              is_confirmed: false,
+              created_at: new Date().toISOString(),
+            });
+            loadMe();
+          }
+        } else {
+          const formData = new FormData();
+          formData.append('file', state.selectedFile);
+          const res = await apiFetch('/api/classify', { method: 'POST', body: formData });
+          data = res.data;
+        }
+
+        state.lastScan = data;
+        renderClassifyResult(data);
+      } catch (err) {
+        showToast(err.message || 'Phân loại thất bại.', 'error');
+      } finally {
+        overlay.classList.add('hidden');
+        btn.disabled = false;
+      }
+    }
+
+    function renderClassifyResult(data) {
+      const container = document.getElementById('classify-result-container');
+      const confPct = ((data.confidence || 0) * 100).toFixed(1);
+
+      // State A: Unknown / Low confidence
+      if (data.predicted_class === 'unknown' || !data.guide) {
+        container.innerHTML = `
+          <div class="bg-amber-50 rounded-3xl border border-amber-200 p-5 space-y-3 shadow-sm">
+            <div class="flex items-start gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-amber-950">Chưa nhận diện được loại rác</h3>
+                <p class="text-xs text-amber-800 mt-0.5">Độ tin cậy: <strong>${confPct}%</strong> (dưới ngưỡng 80% hoặc không thấy vật thể rõ ràng).</p>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/80 border border-amber-200/70 text-xs text-amber-900 space-y-1">
+              <p class="font-bold">Mẹo chụp ảnh chuẩn hơn:</p>
+              <p>• Đặt vật thể ở nơi đủ ánh sáng, tránh ngược sáng.</p>
+              <p>• Đưa camera lại gần để rác chiếm phần lớn khung hình.</p>
+            </div>
+            <button onclick="clearSelectedImage()" class="w-full py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition">
+              Chụp / Chọn ảnh khác
+            </button>
+          </div>
+        `;
+        container.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      // State B & C: Recognized
+      const g = data.guide;
+      const gMeta = GROUP_META[g.group] || GROUP_META.khong_tai_che;
+      const binStyle = getBinColorStyle(g.bin_color);
+      const iconName = WASTE_ICONS[g.code] || 'recycle';
+      const expectedPts = getPointsForCode(g.code);
+
+      const actionHtml = state.token
+        ? `
+          <button id="btn-confirm-disposal" onclick="confirmDisposal(${data.scan_id}, this)" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-eco-600 to-eco-700 hover:from-eco-700 hover:to-eco-800 text-white font-extrabold text-sm shadow-lg shadow-eco-600/25 flex items-center justify-center gap-2 transition active:scale-95">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <span>Xác nhận đã bỏ đúng thùng (+${expectedPts} điểm)</span>
+          </button>
+        `
+        : `
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <p class="text-xs text-slate-700 font-medium leading-relaxed">
+              Bạn đang quét ở <strong>chế độ Khách</strong>. Đăng nhập để lưu lịch sử và cộng điểm cho các lần quét sau!
+            </p>
+            <button onclick="switchTab('profile')" class="w-full py-2.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-xs font-bold transition">
+              Đăng nhập / Đăng ký ngay
+            </button>
+          </div>
+        `;
+
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-md overflow-hidden">
+          <div class="px-5 py-4 ${gMeta.header} text-white flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                <i data-lucide="${iconName}" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">${gMeta.label}</span>
+                <h3 class="text-lg font-extrabold mt-0.5">${g.name}</h3>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-[10px] text-white/80 block">Điểm thưởng</span>
+              <span class="text-base font-extrabold">+${expectedPts} đ</span>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Confidence -->
+            <div>
+              <div class="flex items-center justify-between text-xs font-bold mb-1">
+                <span class="text-slate-500">Độ tin cậy AI</span>
+                <span class="text-eco-700">${confPct}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-eco-500 rounded-full" style="width: ${Math.min(100, Number(confPct))}%"></div>
+              </div>
+            </div>
+
+            <!-- Colored Bin Indicator -->
+            <div class="p-3.5 rounded-2xl border ${binStyle.pill} flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl ${binStyle.binBg} text-white flex items-center justify-center shrink-0 shadow-xs">
+                <i data-lucide="trash-2" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase opacity-75">Thùng rác quy định</p>
+                <p class="text-sm font-extrabold">Thùng màu ${g.bin_color || 'Quy định'}</p>
+              </div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="p-4 rounded-2xl bg-eco-50/70 border border-eco-100">
+              <p class="text-[11px] font-extrabold text-eco-800 uppercase tracking-wider mb-1">Hướng dẫn xử lý</p>
+              <p class="text-sm text-slate-700 leading-relaxed">${g.instructions || 'Bỏ vào đúng thùng rác quy định.'}</p>
+            </div>
+
+            <!-- Confirm Feedback Area -->
+            <div id="confirm-feedback-box" class="hidden"></div>
+
+            <!-- Action CTA -->
+            ${actionHtml}
+          </div>
+        </div>
+      `;
+      container.classList.remove('hidden');
+      container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      lucide.createIcons();
+    }
+
+    async function confirmDisposal(scanId, btnEl, fromHistory = false) {
+      if (!state.token) {
+        showToast('Vui lòng đăng nhập để xác nhận và nhận điểm.', 'warning');
+        switchTab('profile');
+        return;
+      }
+
+      const prevRank = state.me?.rank;
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> <span>Đang xác nhận...</span>`;
+        lucide.createIcons();
+      }
+
+      try {
+        let data;
+        if (state.demoMode) {
+          await new Promise(r => setTimeout(r, 450));
+          const item = state.demo.history.find(h => h.id === scanId);
+          if (!item) throw new Error('Không tìm thấy lần quét của bạn.');
+          if (item.is_confirmed) throw new Error('Lần quét này đã được xác nhận rồi.');
+          if (item.label === 'unknown') throw new Error('Không thể xác nhận lần quét chưa nhận diện được.');
+
+          const base = getPointsForCode(item.label);
+          const remaining = Math.max(0, DAILY_POINT_CAP - state.demo.user.points_today);
+          const pts = Math.min(base, remaining);
+
+          item.is_confirmed = true;
+          state.demo.user.confirmed_scans += 1;
+          state.demo.user.points_today += pts;
+          state.demo.user.total_points += pts;
+
+          const rInfo = computeDemoRank(state.demo.user.total_points);
+          data = {
+            points_earned: pts,
+            total_points: state.demo.user.total_points,
+            rank: rInfo.rank,
+            next_rank: rInfo.next_rank,
+            daily_cap_reached: pts < base,
+            message: pts > 0 ? `+${pts} điểm!` : 'Hôm nay bạn đã đạt giới hạn điểm, mai quay lại nhé.',
+          };
+        } else {
+          const res = await apiFetch('/api/confirm-disposal', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ scan_id: scanId }),
+          });
+          data = res.data;
+        }
+
+        if (data.points_earned > 0) {
+          triggerConfetti();
+        }
+
+        const leveledUp = prevRank && data.rank && prevRank !== data.rank;
+        showToast(data.message || 'Đã xác nhận bỏ rác!', data.points_earned > 0 ? 'success' : 'warning');
+
+        if (!fromHistory && btnEl) {
+          btnEl.className = 'w-full py-3.5 px-5 rounded-2xl bg-eco-100 text-eco-800 border border-eco-300 font-extrabold text-sm flex items-center justify-center gap-2 cursor-default';
+          btnEl.innerHTML = `<i data-lucide="party-popper" class="w-5 h-5"></i> <span>${data.message}</span>`;
+
+          const fbBox = document.getElementById('confirm-feedback-box');
+          if (fbBox && (leveledUp || data.daily_cap_reached)) {
+            fbBox.classList.remove('hidden');
+            fbBox.innerHTML = `
+              ${leveledUp ? `<div class="p-3 rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 border border-amber-300 text-amber-900 text-xs font-extrabold text-center mb-2">🎊 Chúc mừng! Bạn vừa thăng hạng lên ${data.rank}!</div>` : ''}
+              ${data.daily_cap_reached ? `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">Bạn đã đạt giới hạn 100 điểm hôm nay.</div>` : ''}
+            `;
+          }
+          lucide.createIcons();
+        }
+
+        // Refresh all synced views
+        await Promise.all([loadMe(), loadHistory(), loadLeaderboard()]);
+      } catch (err) {
+        showToast(err.message || 'Không thể xác nhận.', 'error');
+        if (btnEl && !fromHistory) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5"></i> <span>Thử xác nhận lại</span>`;
+          lucide.createIcons();
+        } else if (fromHistory) {
+          loadHistory();
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. TAB 2: LIBRARY (GET /api/library & GET /api/library/{code})
+     * =========================================================================
+     */
+    async function loadLibrary() {
+      const grid = document.getElementById('library-grid');
+      if (!state.library.length) {
+        grid.innerHTML = '<div class="col-span-full py-10 text-center text-slate-400 text-xs">Đang tải thư viện rác...</div>';
+      }
+
+      try {
+        if (state.demoMode) {
+          state.library = [...SEED_WASTE];
+        } else {
+          const res = await apiFetch('/api/library', {}, { handle401: false });
+          state.library = Array.isArray(res.data) ? res.data : [];
+        }
+        state.libraryMap = {};
+        state.library.forEach(item => { state.libraryMap[item.code] = item; });
+        renderLibraryList();
+      } catch {
+        grid.innerHTML = '<div class="col-span-full py-10 text-center text-slate-400 text-xs">Không thể tải thư viện rác.</div>';
+      }
+    }
+
+    function setLibraryFilter(group) {
+      state.libraryFilter = group;
+      document.querySelectorAll('.lib-filter-btn').forEach(btn => {
+        const active = btn.dataset.group === group;
+        btn.className = active
+          ? 'lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-eco-600 text-white'
+          : 'lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+      });
+      renderLibraryList();
+    }
+
+    function renderLibraryList() {
+      const q = (document.getElementById('library-search').value || '').toLowerCase().trim();
+      const grid = document.getElementById('library-grid');
+
+      const filtered = state.library.filter(item => {
+        const matchGroup = state.libraryFilter === 'all' || item.group === state.libraryFilter;
+        const matchQ = !q ||
+          (item.name || '').toLowerCase().includes(q) ||
+          (item.code || '').toLowerCase().includes(q) ||
+          (item.bin_color || '').toLowerCase().includes(q);
+        return matchGroup && matchQ;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="col-span-full py-10 text-center text-slate-400 text-xs">Không tìm thấy loại rác phù hợp.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const gMeta = GROUP_META[item.group] || GROUP_META.khong_tai_che;
+        const binStyle = getBinColorStyle(item.bin_color);
+        const iconName = WASTE_ICONS[item.code] || 'recycle';
+        const pts = getPointsForCode(item.code);
+
+        return `
+          <div onclick="openLibraryDetail('${item.code}')" class="bg-white rounded-2xl border border-slate-200/80 p-4 hover:border-eco-400 hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-10 h-10 rounded-xl bg-eco-50 text-eco-700 flex items-center justify-center shrink-0">
+                <i data-lucide="${iconName}" class="w-5 h-5"></i>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-eco-50 text-eco-700 border border-eco-200">+${pts}đ</span>
+            </div>
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-900">${item.name}</h3>
+              <p class="text-[11px] font-mono text-slate-400">${item.code}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${gMeta.badge}">${gMeta.label}</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${binStyle.pill}">
+                <span class="w-2 h-2 rounded-full ${binStyle.dot}"></span> ${item.bin_color || 'N/A'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    async function openLibraryDetail(code) {
+      const modal = document.getElementById('library-modal');
+      const body = document.getElementById('lib-modal-body');
+      document.getElementById('lib-modal-code').textContent = code;
+      document.getElementById('lib-modal-title').textContent = 'Đang tải...';
+      document.getElementById('lib-modal-group').textContent = '';
+      body.innerHTML = '<div class="py-8 text-center text-slate-400 text-xs">Đang tải chi tiết...</div>';
+      modal.classList.remove('hidden');
+
+      try {
+        let item;
+        if (state.demoMode) {
+          item = SEED_WASTE.find(w => w.code === code);
+          if (!item) throw new Error('Không tìm thấy loại rác.');
+        } else {
+          const res = await apiFetch(`/api/library/${encodeURIComponent(code)}`, {}, { handle401: false });
+          item = res.data;
+        }
+
+        const gMeta = GROUP_META[item.group] || GROUP_META.khong_tai_che;
+        const binStyle = getBinColorStyle(item.bin_color);
+        const pts = getPointsForCode(item.code);
+        const mult = POINTS_MULTIPLIER[item.code] ?? 1.0;
+
+        document.getElementById('lib-modal-header').className = `px-5 py-4 ${gMeta.header} text-white flex items-start justify-between gap-3`;
+        document.getElementById('lib-modal-title').textContent = item.name;
+        document.getElementById('lib-modal-group').textContent = `Nhóm: ${gMeta.label}`;
+
+        body.innerHTML = `
+          <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl border ${binStyle.pill}">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl ${binStyle.binBg} text-white flex items-center justify-center">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="text-[10px] font-bold uppercase opacity-75">Màu thùng rác</p>
+                <p class="text-sm font-extrabold">Thùng màu ${item.bin_color || 'Quy định'}</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] font-bold uppercase opacity-75">Điểm thưởng</p>
+              <p class="text-sm font-extrabold">+${pts}đ <span class="text-[10px] font-semibold">(x${mult})</span></p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+            <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">Hướng dẫn xử lý chi tiết</p>
+            <p class="text-sm text-slate-800 leading-relaxed">${item.instructions || 'Bỏ vào đúng thùng quy định.'}</p>
+          </div>
+        `;
+        lucide.createIcons();
+      } catch (err) {
+        body.innerHTML = `<div class="py-8 text-center text-rose-600 text-xs font-bold">${err.message}</div>`;
+      }
+    }
+
+    function closeLibraryModal() {
+      document.getElementById('library-modal').classList.add('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * 9. TAB 3: LEADERBOARD (GET /api/leaderboard?limit=...)
+     * =========================================================================
+     */
+    async function loadLeaderboard() {
+      const limit = document.getElementById('leaderboard-limit').value || 10;
+      const podium = document.getElementById('leaderboard-podium');
+      const list = document.getElementById('leaderboard-list');
+      list.innerHTML = '<div class="py-8 text-center text-slate-400 text-xs">Đang tải bảng xếp hạng...</div>';
+
+      try {
+        let items;
+        if (state.demoMode) {
+          items = state.demo.leaderboard.map(u =>
+            u.username === state.demo.user.username
+              ? { ...u, total_points: state.demo.user.total_points, rank: computeDemoRank(state.demo.user.total_points).rank }
+              : u
+          ).sort((a, b) => b.total_points - a.total_points).map((u, i) => ({ ...u, position: i + 1 }));
+        } else {
+          const res = await apiFetch(`/api/leaderboard?limit=${limit}`, {}, { handle401: false });
+          items = Array.isArray(res.data) ? res.data : [];
+        }
+
+        if (!items.length) {
+          podium.innerHTML = '';
+          list.innerHTML = '<div class="py-8 text-center text-slate-400 text-xs">Chưa có người dùng trên bảng xếp hạng.</div>';
+          return;
+        }
+
+        const top3 = [items[1], items[0], items[2]];
+        const styles = [
+          { icon: '🥈', h: 'h-20', bg: 'bg-slate-100 border-slate-200', pos: 2 },
+          { icon: '👑', h: 'h-28', bg: 'bg-amber-50 border-amber-300', pos: 1 },
+          { icon: '🥉', h: 'h-16', bg: 'bg-orange-50 border-orange-200', pos: 3 },
+        ];
+
+        podium.innerHTML = top3.map((u, idx) => {
+          if (!u) return '<div></div>';
+          const st = styles[idx];
+          return `
+            <div class="flex flex-col items-center text-center">
+              <span class="text-lg mb-0.5">${st.icon}</span>
+              <p class="text-xs font-extrabold text-slate-900 truncate max-w-[96px]">${u.username}</p>
+              <p class="text-[11px] font-extrabold text-eco-700 mb-1">${u.total_points} đ</p>
+              <div class="w-full ${st.h} rounded-t-2xl border ${st.bg} flex items-center justify-center font-extrabold text-slate-400 text-base">#${st.pos}</div>
+            </div>
+          `;
+        }).join('');
+
+        list.innerHTML = items.map(u => {
+          const isMe = state.me && state.me.username === u.username;
+          const rMeta = getRankMeta(u.rank);
+          return `
+            <div class="px-4 py-3 flex items-center justify-between gap-3 ${isMe ? 'bg-eco-50/80' : ''}">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-6 text-center text-xs font-extrabold ${u.position <= 3 ? 'text-amber-600' : 'text-slate-400'}">#${u.position}</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">
+                    ${u.username}
+                    ${isMe ? '<span class="ml-1 px-1.5 py-0.5 rounded-full bg-eco-600 text-white text-[10px] font-bold">Bạn</span>' : ''}
+                  </p>
+                  <span class="inline-block mt-0.5 px-2 py-0.2 rounded-full text-[10px] font-bold border ${rMeta.badgeClass}">${u.rank || 'Đồng'}</span>
+                </div>
+              </div>
+              <span class="text-sm font-extrabold text-eco-700 shrink-0">${u.total_points} đ</span>
+            </div>
+          `;
+        }).join('');
+      } catch {
+        podium.innerHTML = '';
+        list.innerHTML = '<div class="py-8 text-center text-slate-400 text-xs">Không thể tải bảng xếp hạng.</div>';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 10. TAB 4: HISTORY (GET /api/history?limit=...) + INLINE CONFIRM
+     * =========================================================================
+     */
+    async function loadHistory() {
+      if (!state.token) {
+        state.history = [];
+        renderHistoryList();
+        return;
+      }
+
+      const limit = document.getElementById('history-limit').value || 20;
+      const container = document.getElementById('history-list');
+      container.innerHTML = '<div class="py-10 text-center text-slate-400 text-xs">Đang tải lịch sử...</div>';
+
+      try {
+        if (state.demoMode) {
+          state.history = state.demo.history.slice(0, Number(limit));
+        } else {
+          const res = await apiFetch(`/api/history?limit=${limit}`);
+          state.history = Array.isArray(res.data) ? res.data : [];
+        }
+        renderHistoryList();
+      } catch {
+        container.innerHTML = '<div class="py-10 text-center text-slate-400 text-xs">Không thể tải lịch sử.</div>';
+      }
+    }
+
+    function setHistoryFilter(filter) {
+      state.historyFilter = filter;
+      document.querySelectorAll('.hist-filter-btn').forEach(btn => {
+        const active = btn.dataset.hfilter === filter;
+        btn.className = active
+          ? 'hist-filter-btn py-2 rounded-xl text-xs font-bold transition bg-white text-slate-900 shadow-2xs'
+          : 'hist-filter-btn py-2 rounded-xl text-xs font-bold transition text-slate-600';
+      });
+      renderHistoryList();
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('history-list');
+
+      if (!state.token) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl border border-slate-200/80 p-8 text-center space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+              <i data-lucide="lock" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-sm font-extrabold text-slate-800">Đăng nhập để xem lịch sử</p>
+              <p class="text-xs text-slate-500 mt-0.5">Theo dõi các lần quét rác và xác nhận bỏ rác để cộng điểm.</p>
+            </div>
+            <button onclick="switchTab('profile')" class="px-5 py-2.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-xs font-bold transition">
+              Đăng nhập / Đăng ký
+            </button>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const filtered = state.history.filter(item => {
+        if (state.historyFilter === 'confirmed') return item.is_confirmed;
+        if (state.historyFilter === 'unconfirmed') return !item.is_confirmed;
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="bg-white rounded-3xl border border-slate-200/80 p-8 text-center text-slate-400 text-xs">Không có mục lịch sử nào.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const isUnknown = item.label === 'unknown';
+        const lib = state.libraryMap[item.label];
+        const name = isUnknown ? 'Chưa nhận diện' : (lib?.name || item.label);
+        const iconName = WASTE_ICONS[item.label] || 'help-circle';
+        const confPct = ((item.confidence || 0) * 100).toFixed(0);
+        const pts = getPointsForCode(item.label);
+        const timeStr = formatVnDateTime(item.created_at);
+
+        const canConfirm = !item.is_confirmed && !isUnknown;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-3 min-w-0 ${!isUnknown ? 'cursor-pointer' : ''}" ${!isUnknown ? `onclick="openLibraryDetail('${item.label}')"` : ''}>
+              <div class="w-10 h-10 rounded-xl ${isUnknown ? 'bg-amber-50 text-amber-600' : 'bg-eco-50 text-eco-700'} flex items-center justify-center shrink-0">
+                <i data-lucide="${iconName}" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-extrabold text-slate-900 truncate">${name}</p>
+                <p class="text-[11px] text-slate-500">${timeStr} • ${confPct}%</p>
+                ${lib?.bin_color ? `<p class="text-[10px] font-semibold text-eco-700 mt-0.5">Thùng màu ${lib.bin_color}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="shrink-0">
+              ${item.is_confirmed
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-eco-50 text-eco-700 border border-eco-200 text-[11px] font-bold">✓ Đã xác nhận</span>`
+                : (canConfirm
+                    ? `<button onclick="confirmDisposal(${item.id}, this, true)" class="px-3 py-1.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-[11px] font-bold shadow-xs transition active:scale-95">Xác nhận (+${pts}đ)</button>`
+                    : `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Không hợp lệ</span>`
+                  )
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    /**
+     * =========================================================================
+     * 11. NAVIGATION & SETTINGS
+     * =========================================================================
+     */
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(el => {
+        el.classList.toggle('hidden', el.id !== `tab-${tabId}`);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl transition text-eco-600'
+          : 'nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl transition text-slate-400 hover:text-slate-700';
+      });
+
+      if (tabId === 'library' && !state.library.length) loadLibrary();
+      if (tabId === 'leaderboard') loadLeaderboard();
+      if (tabId === 'history') loadHistory();
+      if (tabId === 'profile' && state.token) loadMe();
+    }
+
+    function toggleSettingsPanel() {
+      document.getElementById('settings-panel').classList.toggle('hidden');
+      document.getElementById('settings-chevron').classList.toggle('rotate-180');
+    }
+
+    function saveBaseUrl() {
+      const val = document.getElementById('config-base-url').value.trim();
+      if (!val) return;
+      state.baseUrl = val.replace(/\/+$/, '');
+      localStorage.setItem('ecosort_base_url', state.baseUrl);
+      showToast('Đã lưu Base URL.', 'success');
+      checkHealth(false);
+    }
+
+    function toggleDemoMode(enabled) {
+      state.demoMode = enabled;
+      localStorage.setItem('ecosort_demo_mode', String(enabled));
+      document.getElementById('demo-mode-toggle').checked = enabled;
+      checkHealth(false);
+      loadLibrary();
+      loadMe();
+      loadLeaderboard();
+      loadHistory();
+      showToast(enabled ? 'Đã bật Chế độ Demo (dữ liệu seed.py).' : 'Đã chuyển sang API thật.', 'info');
+    }
+
+    /**
+     * =========================================================================
+     * 12. INITIALIZATION
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('config-base-url').value = state.baseUrl;
+      document.getElementById('demo-mode-toggle').checked = state.demoMode;
+
+      lucide.createIcons();
+      switchTab('classify');
+
+      // Initial parallel bootstrap
+      checkHealth(false);
+      await loadLibrary();
+      if (state.token) {
+        await loadMe();
+        loadHistory();
+      }
+    });
+  </script>
+</body>
+</html>
