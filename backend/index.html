@@ -227,12 +227,11 @@
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-3.5 space-y-3">
           <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="library-search" oninput="renderLibraryList()" placeholder="Tìm theo tên, mã hoặc màu thùng..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-eco-500/30 focus:border-eco-500 transition" />
+            <input type="text" id="library-search" oninput="renderLibraryList()" placeholder="Tìm theo tên, mã, mô tả hoặc màu thùng..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-eco-500/30 focus:border-eco-500 transition" />
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button data-group="all" onclick="setLibraryFilter('all')" class="lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-eco-600 text-white">Tất cả</button>
             <button data-group="tai_che" onclick="setLibraryFilter('tai_che')" class="lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-100 text-slate-600 hover:bg-slate-200">Tái chế</button>
-            <button data-group="huu_co" onclick="setLibraryFilter('huu_co')" class="lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-100 text-slate-600 hover:bg-slate-200">Hữu cơ</button>
             <button data-group="khong_tai_che" onclick="setLibraryFilter('khong_tai_che')" class="lib-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-100 text-slate-600 hover:bg-slate-200">Không tái chế</button>
           </div>
         </div>
@@ -333,7 +332,7 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- TAB 5: TÀI KHOẢN & CÀI ĐẶT API (/api/me, Login/Register, Debug)   -->
+      <!-- TAB 5: TÀI KHOẢN (/api/me, Login/Register)                        -->
       <!-- ================================================================= -->
       <section id="tab-profile" class="tab-panel hidden space-y-4 animate-fade-up">
 
@@ -440,63 +439,6 @@
             </div>
           </div>
         </div>
-
-        <!-- C. COLLAPSIBLE SETTINGS & API DEBUG PANEL -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
-          <button onclick="toggleSettingsPanel()" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
-            <div class="flex items-center gap-2.5">
-              <i data-lucide="settings-2" class="w-4 h-4 text-eco-600"></i>
-              <span class="text-sm font-extrabold text-slate-900">Cài đặt & API Debug</span>
-              <span id="debug-count-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-mono font-bold">0</span>
-            </div>
-            <i id="settings-chevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform"></i>
-          </button>
-
-          <div id="settings-panel" class="hidden border-t border-slate-100 p-4 space-y-4">
-            <!-- Base URL -->
-            <div class="space-y-1.5">
-              <label class="block text-xs font-bold text-slate-700">Base URL Backend</label>
-              <div class="flex gap-2">
-                <input type="url" id="config-base-url" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono focus:outline-none focus:border-eco-500" />
-                <button onclick="saveBaseUrl()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Lưu</button>
-              </div>
-            </div>
-
-            <!-- Health Check & Model Labels -->
-            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-slate-700">Trạng thái Backend</span>
-                <button onclick="checkHealth(true)" class="px-3 py-1.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-[11px] font-bold transition">
-                  Kiểm tra (/api/health)
-                </button>
-              </div>
-              <div id="settings-model-labels" class="text-[11px] text-slate-500 font-mono">Chưa có danh sách model_labels.</div>
-            </div>
-
-            <!-- Demo Mode Toggle (OFF by default) -->
-            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80">
-              <div>
-                <p class="text-xs font-extrabold text-amber-900">Chế độ Demo (Dữ liệu mẫu)</p>
-                <p class="text-[11px] text-amber-700">Mô phỏng 10 API theo đúng seed.py khi backend offline</p>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                <input type="checkbox" id="demo-mode-toggle" class="sr-only peer" onchange="toggleDemoMode(this.checked)" />
-                <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-              </label>
-            </div>
-
-            <!-- API Debug Log -->
-            <div class="rounded-2xl bg-slate-900 text-slate-100 overflow-hidden">
-              <div class="px-3.5 py-2.5 bg-slate-950 flex items-center justify-between text-[11px]">
-                <span class="font-bold text-eco-400 flex items-center gap-1.5"><i data-lucide="terminal" class="w-3.5 h-3.5"></i> API Debug Log</span>
-                <button onclick="clearDebugLog()" class="text-rose-400 hover:text-rose-300 font-semibold">Xóa log</button>
-              </div>
-              <div id="debug-log-entries" class="max-h-64 overflow-y-auto divide-y divide-slate-800 p-2.5 font-mono text-[11px] space-y-1.5">
-                <p class="text-slate-500 text-center py-4">Chưa có request nào.</p>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
 
     </main>
@@ -564,7 +506,7 @@
       <div id="lib-modal-header" class="px-5 py-4 bg-eco-600 text-white flex items-start justify-between gap-3">
         <div>
           <span id="lib-modal-code" class="text-[10px] font-mono font-bold uppercase bg-white/20 px-2.5 py-0.5 rounded-full">CODE</span>
-          <h3 id="lib-modal-title" class="text-lg font-extrabold mt-1">Đang tải...</h3>
+          <h3 id="lib-modal-title" class="text-lg font-extrabold mt-1 leading-snug">Đang tải...</h3>
           <p id="lib-modal-group" class="text-xs text-white/90 font-medium"></p>
         </div>
         <button onclick="closeLibraryModal()" class="p-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white">
@@ -609,7 +551,7 @@
      * 1. CONSTANTS MATCHING EXACT BACKEND (main.py & seed.py)
      * =========================================================================
      */
-    const DEFAULT_BASE_URL = 'https://project37-production-00aee531.up.railway.app';
+    const BASE_URL = 'https://project37-production-00aee531.up.railway.app';
     const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
     const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
     const DAILY_POINT_CAP = 100;
@@ -649,16 +591,15 @@
       unknown: 'help-circle',
     };
 
-    // Exact seed.py data for Demo Mode
-    const SEED_WASTE = [
-      { code: 'plastic', name: 'Nhựa', group: 'tai_che', bin_color: 'Xanh dương', instructions: 'Tráng sơ, bỏ nắp, ép dẹp rồi cho vào thùng tái chế.' },
-      { code: 'paper', name: 'Giấy', group: 'tai_che', bin_color: 'Vàng', instructions: 'Giữ khô, tránh dính dầu mỡ rồi cho vào thùng giấy.' },
-      { code: 'cardboard', name: 'Bìa carton', group: 'tai_che', bin_color: 'Nâu', instructions: 'Làm phẳng thùng, giữ khô rồi đem đến điểm thu gom.' },
-      { code: 'metal', name: 'Kim loại', group: 'tai_che', bin_color: 'Xám', instructions: 'Làm sạch lon, ép dẹp nếu được rồi cho vào thùng kim loại.' },
-      { code: 'glass', name: 'Thủy tinh', group: 'tai_che', bin_color: 'Xanh lá', instructions: 'Tráng sạch, bọc kỹ nếu vỡ rồi bỏ riêng.' },
-      { code: 'trash', name: 'Rác thông thường', group: 'khong_tai_che', bin_color: 'Đen', instructions: 'Rác không tái chế được: cho vào túi kín rồi bỏ vào thùng rác chung.' },
-      { code: 'organic', name: 'Rác hữu cơ', group: 'huu_co', bin_color: 'Xanh lục', instructions: 'Cho vào thùng rác hữu cơ hoặc ủ phân.' },
-    ];
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+    function safeSetStorage(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
+    }
+    function safeRemoveStorage(key) {
+      try { localStorage.removeItem(key); } catch {}
+    }
 
     /**
      * =========================================================================
@@ -667,9 +608,7 @@
      */
     const state = {
       activeTab: 'classify',
-      baseUrl: localStorage.getItem('ecosort_base_url') || DEFAULT_BASE_URL,
-      demoMode: localStorage.getItem('ecosort_demo_mode') === 'true', // OFF by default
-      token: localStorage.getItem('ecosort_token') || null,
+      token: safeGetStorage('ecosort_token') || null,
       me: null,
       health: { ok: false, labels: [] },
       selectedFile: null,
@@ -680,25 +619,7 @@
       history: [],
       historyFilter: 'all',
       authMode: 'login',
-      debugLogs: [],
       cameraStream: null,
-      // Demo Mode simulation store
-      demo: {
-        user: { id: 1, username: 'minhanh_eco', total_points: 120, points_today: 20, total_scans: 5, confirmed_scans: 3 },
-        nextScanId: 105,
-        history: [
-          { id: 104, label: 'glass', confidence: 0.94, is_confirmed: false, created_at: new Date(Date.now() - 1800 * 1000).toISOString() },
-          { id: 103, label: 'plastic', confidence: 0.96, is_confirmed: true, created_at: new Date(Date.now() - 7200 * 1000).toISOString() },
-          { id: 102, label: 'unknown', confidence: 0.61, is_confirmed: false, created_at: new Date(Date.now() - 18000 * 1000).toISOString() },
-          { id: 101, label: 'metal', confidence: 0.89, is_confirmed: true, created_at: new Date(Date.now() - 86400 * 1000).toISOString() },
-        ],
-        leaderboard: [
-          { position: 1, username: 'hoangnam_green', total_points: 640, rank: 'Vàng' },
-          { position: 2, username: 'minhanh_eco', total_points: 120, rank: 'Bạc' },
-          { position: 3, username: 'thuha_recycle', total_points: 90, rank: 'Đồng' },
-          { position: 4, username: 'quocbao99', total_points: 45, rank: 'Đồng' },
-        ]
-      }
     };
 
     /**
@@ -706,6 +627,15 @@
      * 3. HELPER FUNCTIONS
      * =========================================================================
      */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function getPointsForCode(code) {
       const mult = POINTS_MULTIPLIER[code] ?? 1.0;
       return Math.round(POINTS_PER_CONFIRM * mult);
@@ -779,116 +709,46 @@
       }
     }
 
-    function computeDemoRank(pts) {
-      let current = RANK_TIERS[0];
-      for (const r of RANK_TIERS) {
-        if (pts >= r.min) current = r;
-      }
-      const higher = RANK_TIERS.find(r => r.min > pts);
-      return {
-        rank: current.name,
-        next_rank: higher ? { name: higher.name, points_needed: higher.min - pts } : null,
-      };
-    }
-
     /**
      * =========================================================================
-     * 4. API CLIENT & DEBUG LOGGER
+     * 4. API CLIENT
      * =========================================================================
      */
-    function addDebugLog(entry) {
-      state.debugLogs.unshift({
-        id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        time: new Date().toLocaleTimeString('vi-VN'),
-        ...entry,
-      });
-      if (state.debugLogs.length > 25) state.debugLogs.pop();
-      renderDebugLogs();
-    }
-
-    function renderDebugLogs() {
-      document.getElementById('debug-count-badge').textContent = state.debugLogs.length;
-      const container = document.getElementById('debug-log-entries');
-      if (!state.debugLogs.length) {
-        container.innerHTML = '<p class="text-slate-500 text-center py-4">Chưa có request nào.</p>';
-        return;
-      }
-      container.innerHTML = state.debugLogs.map(log => {
-        const statusColor = log.ok ? 'text-eco-400' : 'text-rose-400';
-        const pretty = typeof log.body === 'string' ? log.body : JSON.stringify(log.body, null, 2);
-        return `
-          <details class="py-1.5 group">
-            <summary class="flex items-center justify-between gap-2 cursor-pointer list-none">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-bold text-[10px]">${log.method}</span>
-                <span class="text-slate-200 truncate">${log.path}</span>
-              </div>
-              <div class="flex items-center gap-2 shrink-0 text-[10px]">
-                <span class="${statusColor} font-bold">${log.status}</span>
-                <span class="text-slate-500">${log.duration}ms</span>
-                <span class="text-slate-500">${log.time}</span>
-              </div>
-            </summary>
-            <pre class="mt-2 p-2 rounded-lg bg-slate-950 text-slate-300 text-[10px] overflow-x-auto max-h-40">${pretty.replace(/</g, '&lt;')}</pre>
-          </details>
-        `;
-      }).join('');
-    }
-
-    function clearDebugLog() {
-      state.debugLogs = [];
-      renderDebugLogs();
-    }
-
     function handleAuthExpired() {
       if (!state.token) return;
       state.token = null;
       state.me = null;
-      localStorage.removeItem('ecosort_token');
+      safeRemoveStorage('ecosort_token');
       updateAuthUI();
       showToast('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại', 'warning');
     }
 
     async function apiFetch(path, options = {}, { handle401 = true } = {}) {
-      const cleanBase = state.baseUrl.replace(/\/+$/, '');
-      const url = `${cleanBase}${path}`;
-      const method = options.method || 'GET';
+      const url = `${BASE_URL}${path}`;
       const headers = new Headers(options.headers || {});
 
       if (state.token && !headers.has('Authorization')) {
         headers.set('Authorization', `Bearer ${state.token}`);
       }
 
-      const start = performance.now();
-      try {
-        const res = await fetch(url, { ...options, headers });
-        const duration = Math.round(performance.now() - start);
-        const ct = res.headers.get('content-type') || '';
-        const data = ct.includes('application/json') ? await res.json() : await res.text();
+      const res = await fetch(url, { ...options, headers });
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json() : await res.text();
 
-        addDebugLog({ method, path, status: res.status, ok: res.ok, duration, body: data });
+      if (res.status === 401 && handle401 && state.token) {
+        handleAuthExpired();
+      }
 
-        if (res.status === 401 && handle401 && state.token) {
-          handleAuthExpired();
-        }
-
-        if (!res.ok) {
-          const detail = data && typeof data === 'object' ? data.detail : data;
-          const msg = Array.isArray(detail)
-            ? detail.map(d => d.msg || JSON.stringify(d)).join(', ')
-            : (detail || `Lỗi HTTP ${res.status}`);
-          const err = new Error(String(msg));
-          err.status = res.status;
-          throw err;
-        }
-        return data;
-      } catch (err) {
-        if (!err.status) {
-          const duration = Math.round(performance.now() - start);
-          addDebugLog({ method, path, status: 'NET/ERR', ok: false, duration, body: err.message });
-        }
+      if (!res.ok) {
+        const detail = data && typeof data === 'object' ? data.detail : data;
+        const msg = Array.isArray(detail)
+          ? detail.map(d => d.msg || JSON.stringify(d)).join(', ')
+          : (detail || `Lỗi HTTP ${res.status}`);
+        const err = new Error(String(msg));
+        err.status = res.status;
         throw err;
       }
+      return data;
     }
 
     /**
@@ -900,16 +760,6 @@
       const pill = document.getElementById('health-pill');
       const dot = document.getElementById('health-dot');
       const label = document.getElementById('health-label');
-
-      if (state.demoMode) {
-        state.health = { ok: true, labels: SEED_WASTE.map(w => w.code) };
-        pill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition active:scale-95 bg-amber-50 text-amber-800 border-amber-200';
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        label.textContent = 'Demo Mode';
-        updateHealthDisplays();
-        if (showFeedback) showToast('Đang chạy Chế độ Demo (mô phỏng seed.py).', 'warning');
-        return;
-      }
 
       label.textContent = 'Kiểm tra...';
       dot.className = 'w-2 h-2 rounded-full bg-slate-400 animate-pulse';
@@ -928,19 +778,18 @@
         dot.className = 'w-2 h-2 rounded-full bg-rose-500';
         label.textContent = 'API Offline';
         updateHealthDisplays();
-        if (showFeedback) showToast('Không thể kết nối tới API. Bạn có thể bật Chế độ Demo trong Tài khoản.', 'error');
+        if (showFeedback) showToast('Không thể kết nối tới API. Server có thể đang khởi động, hãy thử lại sau vài giây.', 'error');
       }
     }
 
     function updateHealthDisplays() {
       const labelsHtml = state.health.labels.length
-        ? state.health.labels.map(l => `<span class="inline-block px-2 py-0.5 rounded-md bg-eco-50 text-eco-800 border border-eco-200 font-mono text-[10px] font-bold mr-1 mb-1">${l}</span>`).join('')
+        ? state.health.labels.map(l => `<span class="inline-block px-2 py-0.5 rounded-md bg-eco-50 text-eco-800 border border-eco-200 font-mono text-[10px] font-bold mr-1 mb-1">${escapeHtml(l)}</span>`).join('')
         : '<span class="text-slate-400">Không có dữ liệu</span>';
 
-      document.getElementById('settings-model-labels').innerHTML = `<div><span class="font-sans font-semibold text-slate-600">Model labels:</span><div class="mt-1">${labelsHtml}</div></div>`;
       document.getElementById('health-modal-content').innerHTML = `
         <div class="p-3 rounded-2xl ${state.health.ok ? 'bg-eco-50 text-eco-900 border border-eco-200' : 'bg-rose-50 text-rose-800 border border-rose-200'} font-bold">
-          Trạng thái: ${state.demoMode ? 'Chế độ Demo' : (state.health.ok ? 'Online (status: ok)' : 'Offline / Lỗi kết nối')}
+          Trạng thái: ${state.health.ok ? 'Online (status: ok)' : 'Offline / Lỗi kết nối'}
         </div>
         <div>
           <p class="font-bold text-slate-700 mb-1.5">Nhãn AI hỗ trợ (model_labels):</p>
@@ -1011,16 +860,6 @@
       lucide.createIcons();
 
       try {
-        if (state.demoMode) {
-          state.demo.user.username = username;
-          state.token = 'demo-bearer-token';
-          localStorage.setItem('ecosort_token', state.token);
-          await loadMe();
-          await loadHistory();
-          showToast(state.authMode === 'login' ? 'Đăng nhập thành công (Demo)!' : 'Đăng ký & đăng nhập thành công (Demo)!', 'success');
-          return;
-        }
-
         if (state.authMode === 'register') {
           await apiFetch('/api/register', {
             method: 'POST',
@@ -1041,7 +880,7 @@
         if (!token) throw new Error('Không nhận được access_token từ server.');
 
         state.token = token;
-        localStorage.setItem('ecosort_token', token);
+        safeSetStorage('ecosort_token', token);
         document.getElementById('auth-password').value = '';
 
         await loadMe();
@@ -1063,24 +902,6 @@
         return;
       }
 
-      if (state.demoMode) {
-        const u = state.demo.user;
-        const rInfo = computeDemoRank(u.total_points);
-        state.me = {
-          id: u.id,
-          username: u.username,
-          total_points: u.total_points,
-          rank: rInfo.rank,
-          next_rank: rInfo.next_rank,
-          points_today: u.points_today,
-          daily_cap: DAILY_POINT_CAP,
-          total_scans: u.total_scans,
-          confirmed_scans: u.confirmed_scans,
-        };
-        updateAuthUI();
-        return;
-      }
-
       try {
         const res = await apiFetch('/api/me');
         state.me = res.data || null;
@@ -1094,7 +915,7 @@
       state.token = null;
       state.me = null;
       state.history = [];
-      localStorage.removeItem('ecosort_token');
+      safeRemoveStorage('ecosort_token');
       updateAuthUI();
       renderHistoryList();
       showToast('Đã đăng xuất tài khoản.', 'info');
@@ -1290,34 +1111,10 @@
       btn.disabled = true;
 
       try {
-        let data;
-        if (state.demoMode) {
-          await new Promise(r => setTimeout(r, 950));
-          const isUnknown = Math.random() < 0.15;
-          const scanId = state.demo.nextScanId++;
-          if (isUnknown) {
-            data = { scan_id: scanId, predicted_class: 'unknown', confidence: 0.64, guide: null };
-          } else {
-            const pick = SEED_WASTE[Math.floor(Math.random() * SEED_WASTE.length)];
-            data = { scan_id: scanId, predicted_class: pick.code, confidence: 0.84 + Math.random() * 0.15, guide: pick };
-          }
-          if (state.token) {
-            state.demo.user.total_scans += 1;
-            state.demo.history.unshift({
-              id: scanId,
-              label: data.predicted_class,
-              confidence: data.confidence,
-              is_confirmed: false,
-              created_at: new Date().toISOString(),
-            });
-            loadMe();
-          }
-        } else {
-          const formData = new FormData();
-          formData.append('file', state.selectedFile);
-          const res = await apiFetch('/api/classify', { method: 'POST', body: formData });
-          data = res.data;
-        }
+        const formData = new FormData();
+        formData.append('file', state.selectedFile);
+        const res = await apiFetch('/api/classify', { method: 'POST', body: formData });
+        const data = res.data;
 
         state.lastScan = data;
         renderClassifyResult(data);
@@ -1327,6 +1124,45 @@
         overlay.classList.add('hidden');
         btn.disabled = false;
       }
+    }
+
+    function renderGuideSectionsHtml(item) {
+      const steps = Array.isArray(item.steps) ? item.steps.filter(Boolean) : [];
+      const stepsHtml = steps.length
+        ? `<ul class="space-y-1.5 text-sm text-slate-700 leading-relaxed">
+            ${steps.map(s => `<li class="flex items-start gap-2"><span class="text-eco-600 font-bold mt-0.5">•</span><span>${escapeHtml(s)}</span></li>`).join('')}
+          </ul>`
+        : `<p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(item.instructions || 'Bỏ vào đúng thùng rác quy định.')}</p>`;
+
+      return `
+        ${item.description ? `
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <p class="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1">Mô tả</p>
+            <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(item.description)}</p>
+          </div>
+        ` : ''}
+
+        ${item.classification ? `
+          <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/70">
+            <p class="text-[11px] font-extrabold text-sky-800 uppercase tracking-wider mb-1">Phân loại</p>
+            <p class="text-sm text-sky-950 font-medium leading-relaxed">${escapeHtml(item.classification)}</p>
+          </div>
+        ` : ''}
+
+        <div class="p-4 rounded-2xl bg-eco-50/70 border border-eco-100">
+          <p class="text-[11px] font-extrabold text-eco-800 uppercase tracking-wider mb-1.5">Cách xử lý</p>
+          ${stepsHtml}
+        </div>
+
+        ${item.note ? `
+          <div class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80">
+            <p class="text-[11px] font-extrabold text-amber-800 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Lưu ý
+            </p>
+            <p class="text-sm text-amber-950 leading-relaxed">${escapeHtml(item.note)}</p>
+          </div>
+        ` : ''}
+      `;
     }
 
     function renderClassifyResult(data) {
@@ -1367,10 +1203,11 @@
       const binStyle = getBinColorStyle(g.bin_color);
       const iconName = WASTE_ICONS[g.code] || 'recycle';
       const expectedPts = getPointsForCode(g.code);
+      const scanIdNum = Number(data.scan_id);
 
       const actionHtml = state.token
         ? `
-          <button id="btn-confirm-disposal" onclick="confirmDisposal(${data.scan_id}, this)" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-eco-600 to-eco-700 hover:from-eco-700 hover:to-eco-800 text-white font-extrabold text-sm shadow-lg shadow-eco-600/25 flex items-center justify-center gap-2 transition active:scale-95">
+          <button id="btn-confirm-disposal" onclick="confirmDisposal(${scanIdNum}, this)" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-eco-600 to-eco-700 hover:from-eco-700 hover:to-eco-800 text-white font-extrabold text-sm shadow-lg shadow-eco-600/25 flex items-center justify-center gap-2 transition active:scale-95">
             <i data-lucide="check-circle-2" class="w-5 h-5"></i>
             <span>Xác nhận đã bỏ đúng thùng (+${expectedPts} điểm)</span>
           </button>
@@ -1394,8 +1231,8 @@
                 <i data-lucide="${iconName}" class="w-6 h-6"></i>
               </div>
               <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">${gMeta.label}</span>
-                <h3 class="text-lg font-extrabold mt-0.5">${g.name}</h3>
+                <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">${escapeHtml(gMeta.label)}</span>
+                <h3 class="text-lg font-extrabold mt-0.5">${escapeHtml(g.name)}</h3>
               </div>
             </div>
             <div class="text-right shrink-0">
@@ -1423,15 +1260,12 @@
               </div>
               <div>
                 <p class="text-[10px] font-bold uppercase opacity-75">Thùng rác quy định</p>
-                <p class="text-sm font-extrabold">Thùng màu ${g.bin_color || 'Quy định'}</p>
+                <p class="text-sm font-extrabold">Thùng màu ${escapeHtml(g.bin_color || 'Quy định')}</p>
               </div>
             </div>
 
-            <!-- Instructions -->
-            <div class="p-4 rounded-2xl bg-eco-50/70 border border-eco-100">
-              <p class="text-[11px] font-extrabold text-eco-800 uppercase tracking-wider mb-1">Hướng dẫn xử lý</p>
-              <p class="text-sm text-slate-700 leading-relaxed">${g.instructions || 'Bỏ vào đúng thùng rác quy định.'}</p>
-            </div>
+            <!-- Description, Classification, Steps & Note -->
+            ${renderGuideSectionsHtml(g)}
 
             <!-- Confirm Feedback Area -->
             <div id="confirm-feedback-box" class="hidden"></div>
@@ -1461,40 +1295,12 @@
       }
 
       try {
-        let data;
-        if (state.demoMode) {
-          await new Promise(r => setTimeout(r, 450));
-          const item = state.demo.history.find(h => h.id === scanId);
-          if (!item) throw new Error('Không tìm thấy lần quét của bạn.');
-          if (item.is_confirmed) throw new Error('Lần quét này đã được xác nhận rồi.');
-          if (item.label === 'unknown') throw new Error('Không thể xác nhận lần quét chưa nhận diện được.');
-
-          const base = getPointsForCode(item.label);
-          const remaining = Math.max(0, DAILY_POINT_CAP - state.demo.user.points_today);
-          const pts = Math.min(base, remaining);
-
-          item.is_confirmed = true;
-          state.demo.user.confirmed_scans += 1;
-          state.demo.user.points_today += pts;
-          state.demo.user.total_points += pts;
-
-          const rInfo = computeDemoRank(state.demo.user.total_points);
-          data = {
-            points_earned: pts,
-            total_points: state.demo.user.total_points,
-            rank: rInfo.rank,
-            next_rank: rInfo.next_rank,
-            daily_cap_reached: pts < base,
-            message: pts > 0 ? `+${pts} điểm!` : 'Hôm nay bạn đã đạt giới hạn điểm, mai quay lại nhé.',
-          };
-        } else {
-          const res = await apiFetch('/api/confirm-disposal', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ scan_id: scanId }),
-          });
-          data = res.data;
-        }
+        const res = await apiFetch('/api/confirm-disposal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scan_id: scanId }),
+        });
+        const data = res.data;
 
         if (data.points_earned > 0) {
           triggerConfetti();
@@ -1505,13 +1311,13 @@
 
         if (!fromHistory && btnEl) {
           btnEl.className = 'w-full py-3.5 px-5 rounded-2xl bg-eco-100 text-eco-800 border border-eco-300 font-extrabold text-sm flex items-center justify-center gap-2 cursor-default';
-          btnEl.innerHTML = `<i data-lucide="party-popper" class="w-5 h-5"></i> <span>${data.message}</span>`;
+          btnEl.innerHTML = `<i data-lucide="party-popper" class="w-5 h-5"></i> <span>${escapeHtml(data.message || 'Đã xác nhận!')}</span>`;
 
           const fbBox = document.getElementById('confirm-feedback-box');
           if (fbBox && (leveledUp || data.daily_cap_reached)) {
             fbBox.classList.remove('hidden');
             fbBox.innerHTML = `
-              ${leveledUp ? `<div class="p-3 rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 border border-amber-300 text-amber-900 text-xs font-extrabold text-center mb-2">🎊 Chúc mừng! Bạn vừa thăng hạng lên ${data.rank}!</div>` : ''}
+              ${leveledUp ? `<div class="p-3 rounded-2xl bg-gradient-to-r from-amber-100 to-yellow-50 border border-amber-300 text-amber-900 text-xs font-extrabold text-center mb-2">🎊 Chúc mừng! Bạn vừa thăng hạng lên ${escapeHtml(data.rank)}!</div>` : ''}
               ${data.daily_cap_reached ? `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold text-center">Bạn đã đạt giới hạn 100 điểm hôm nay.</div>` : ''}
             `;
           }
@@ -1544,12 +1350,8 @@
       }
 
       try {
-        if (state.demoMode) {
-          state.library = [...SEED_WASTE];
-        } else {
-          const res = await apiFetch('/api/library', {}, { handle401: false });
-          state.library = Array.isArray(res.data) ? res.data : [];
-        }
+        const res = await apiFetch('/api/library', {}, { handle401: false });
+        state.library = Array.isArray(res.data) ? res.data : [];
         state.libraryMap = {};
         state.library.forEach(item => { state.libraryMap[item.code] = item; });
         renderLibraryList();
@@ -1578,7 +1380,11 @@
         const matchQ = !q ||
           (item.name || '').toLowerCase().includes(q) ||
           (item.code || '').toLowerCase().includes(q) ||
-          (item.bin_color || '').toLowerCase().includes(q);
+          (item.bin_color || '').toLowerCase().includes(q) ||
+          (item.description || '').toLowerCase().includes(q) ||
+          (item.classification || '').toLowerCase().includes(q) ||
+          (item.note || '').toLowerCase().includes(q) ||
+          (item.instructions || '').toLowerCase().includes(q);
         return matchGroup && matchQ;
       });
 
@@ -1592,9 +1398,10 @@
         const binStyle = getBinColorStyle(item.bin_color);
         const iconName = WASTE_ICONS[item.code] || 'recycle';
         const pts = getPointsForCode(item.code);
+        const safeCode = escapeHtml(item.code);
 
         return `
-          <div onclick="openLibraryDetail('${item.code}')" class="bg-white rounded-2xl border border-slate-200/80 p-4 hover:border-eco-400 hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3">
+          <div onclick="openLibraryDetail('${safeCode}')" class="bg-white rounded-2xl border border-slate-200/80 p-4 hover:border-eco-400 hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3">
             <div class="flex items-start justify-between gap-2">
               <div class="w-10 h-10 rounded-xl bg-eco-50 text-eco-700 flex items-center justify-center shrink-0">
                 <i data-lucide="${iconName}" class="w-5 h-5"></i>
@@ -1602,13 +1409,14 @@
               <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-eco-50 text-eco-700 border border-eco-200">+${pts}đ</span>
             </div>
             <div>
-              <h3 class="font-extrabold text-sm text-slate-900">${item.name}</h3>
-              <p class="text-[11px] font-mono text-slate-400">${item.code}</p>
+              <h3 class="font-extrabold text-sm text-slate-900 leading-snug">${escapeHtml(item.name)}</h3>
+              <p class="text-[11px] font-mono text-slate-400 mt-0.5">${safeCode}</p>
+              ${item.description ? `<p class="text-xs text-slate-600 mt-2 line-clamp-3 leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
             </div>
             <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${gMeta.badge}">${gMeta.label}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${gMeta.badge}">${escapeHtml(gMeta.label)}</span>
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${binStyle.pill}">
-                <span class="w-2 h-2 rounded-full ${binStyle.dot}"></span> ${item.bin_color || 'N/A'}
+                <span class="w-2 h-2 rounded-full ${binStyle.dot}"></span> ${escapeHtml(item.bin_color || 'N/A')}
               </span>
             </div>
           </div>
@@ -1627,14 +1435,8 @@
       modal.classList.remove('hidden');
 
       try {
-        let item;
-        if (state.demoMode) {
-          item = SEED_WASTE.find(w => w.code === code);
-          if (!item) throw new Error('Không tìm thấy loại rác.');
-        } else {
-          const res = await apiFetch(`/api/library/${encodeURIComponent(code)}`, {}, { handle401: false });
-          item = res.data;
-        }
+        const res = await apiFetch(`/api/library/${encodeURIComponent(code)}`, {}, { handle401: false });
+        const item = res.data;
 
         const gMeta = GROUP_META[item.group] || GROUP_META.khong_tai_che;
         const binStyle = getBinColorStyle(item.bin_color);
@@ -1653,7 +1455,7 @@
               </div>
               <div>
                 <p class="text-[10px] font-bold uppercase opacity-75">Màu thùng rác</p>
-                <p class="text-sm font-extrabold">Thùng màu ${item.bin_color || 'Quy định'}</p>
+                <p class="text-sm font-extrabold">Thùng màu ${escapeHtml(item.bin_color || 'Quy định')}</p>
               </div>
             </div>
             <div class="text-right">
@@ -1662,14 +1464,11 @@
             </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-            <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">Hướng dẫn xử lý chi tiết</p>
-            <p class="text-sm text-slate-800 leading-relaxed">${item.instructions || 'Bỏ vào đúng thùng quy định.'}</p>
-          </div>
+          ${renderGuideSectionsHtml(item)}
         `;
         lucide.createIcons();
       } catch (err) {
-        body.innerHTML = `<div class="py-8 text-center text-rose-600 text-xs font-bold">${err.message}</div>`;
+        body.innerHTML = `<div class="py-8 text-center text-rose-600 text-xs font-bold">${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -1689,17 +1488,8 @@
       list.innerHTML = '<div class="py-8 text-center text-slate-400 text-xs">Đang tải bảng xếp hạng...</div>';
 
       try {
-        let items;
-        if (state.demoMode) {
-          items = state.demo.leaderboard.map(u =>
-            u.username === state.demo.user.username
-              ? { ...u, total_points: state.demo.user.total_points, rank: computeDemoRank(state.demo.user.total_points).rank }
-              : u
-          ).sort((a, b) => b.total_points - a.total_points).map((u, i) => ({ ...u, position: i + 1 }));
-        } else {
-          const res = await apiFetch(`/api/leaderboard?limit=${limit}`, {}, { handle401: false });
-          items = Array.isArray(res.data) ? res.data : [];
-        }
+        const res = await apiFetch(`/api/leaderboard?limit=${limit}`, {}, { handle401: false });
+        const items = Array.isArray(res.data) ? res.data : [];
 
         if (!items.length) {
           podium.innerHTML = '';
@@ -1720,8 +1510,8 @@
           return `
             <div class="flex flex-col items-center text-center">
               <span class="text-lg mb-0.5">${st.icon}</span>
-              <p class="text-xs font-extrabold text-slate-900 truncate max-w-[96px]">${u.username}</p>
-              <p class="text-[11px] font-extrabold text-eco-700 mb-1">${u.total_points} đ</p>
+              <p class="text-xs font-extrabold text-slate-900 truncate max-w-[96px]">${escapeHtml(u.username)}</p>
+              <p class="text-[11px] font-extrabold text-eco-700 mb-1">${Number(u.total_points) || 0} đ</p>
               <div class="w-full ${st.h} rounded-t-2xl border ${st.bg} flex items-center justify-center font-extrabold text-slate-400 text-base">#${st.pos}</div>
             </div>
           `;
@@ -1733,16 +1523,16 @@
           return `
             <div class="px-4 py-3 flex items-center justify-between gap-3 ${isMe ? 'bg-eco-50/80' : ''}">
               <div class="flex items-center gap-3 min-w-0">
-                <span class="w-6 text-center text-xs font-extrabold ${u.position <= 3 ? 'text-amber-600' : 'text-slate-400'}">#${u.position}</span>
+                <span class="w-6 text-center text-xs font-extrabold ${u.position <= 3 ? 'text-amber-600' : 'text-slate-400'}">#${Number(u.position) || ''}</span>
                 <div class="min-w-0">
                   <p class="text-sm font-bold text-slate-900 truncate">
-                    ${u.username}
+                    ${escapeHtml(u.username)}
                     ${isMe ? '<span class="ml-1 px-1.5 py-0.5 rounded-full bg-eco-600 text-white text-[10px] font-bold">Bạn</span>' : ''}
                   </p>
-                  <span class="inline-block mt-0.5 px-2 py-0.2 rounded-full text-[10px] font-bold border ${rMeta.badgeClass}">${u.rank || 'Đồng'}</span>
+                  <span class="inline-block mt-0.5 px-2 py-0.2 rounded-full text-[10px] font-bold border ${rMeta.badgeClass}">${escapeHtml(u.rank || 'Đồng')}</span>
                 </div>
               </div>
-              <span class="text-sm font-extrabold text-eco-700 shrink-0">${u.total_points} đ</span>
+              <span class="text-sm font-extrabold text-eco-700 shrink-0">${Number(u.total_points) || 0} đ</span>
             </div>
           `;
         }).join('');
@@ -1769,12 +1559,8 @@
       container.innerHTML = '<div class="py-10 text-center text-slate-400 text-xs">Đang tải lịch sử...</div>';
 
       try {
-        if (state.demoMode) {
-          state.history = state.demo.history.slice(0, Number(limit));
-        } else {
-          const res = await apiFetch(`/api/history?limit=${limit}`);
-          state.history = Array.isArray(res.data) ? res.data : [];
-        }
+        const res = await apiFetch(`/api/history?limit=${limit}`);
+        state.history = Array.isArray(res.data) ? res.data : [];
         renderHistoryList();
       } catch {
         container.innerHTML = '<div class="py-10 text-center text-slate-400 text-xs">Không thể tải lịch sử.</div>';
@@ -1833,19 +1619,21 @@
         const confPct = ((item.confidence || 0) * 100).toFixed(0);
         const pts = getPointsForCode(item.label);
         const timeStr = formatVnDateTime(item.created_at);
+        const safeLabel = escapeHtml(item.label);
+        const itemIdNum = Number(item.id);
 
         const canConfirm = !item.is_confirmed && !isUnknown;
 
         return `
           <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-3 shadow-2xs">
-            <div class="flex items-center gap-3 min-w-0 ${!isUnknown ? 'cursor-pointer' : ''}" ${!isUnknown ? `onclick="openLibraryDetail('${item.label}')"` : ''}>
+            <div class="flex items-center gap-3 min-w-0 ${!isUnknown ? 'cursor-pointer' : ''}" ${!isUnknown ? `onclick="openLibraryDetail('${safeLabel}')"` : ''}>
               <div class="w-10 h-10 rounded-xl ${isUnknown ? 'bg-amber-50 text-amber-600' : 'bg-eco-50 text-eco-700'} flex items-center justify-center shrink-0">
                 <i data-lucide="${iconName}" class="w-5 h-5"></i>
               </div>
               <div class="min-w-0">
-                <p class="text-sm font-extrabold text-slate-900 truncate">${name}</p>
-                <p class="text-[11px] text-slate-500">${timeStr} • ${confPct}%</p>
-                ${lib?.bin_color ? `<p class="text-[10px] font-semibold text-eco-700 mt-0.5">Thùng màu ${lib.bin_color}</p>` : ''}
+                <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(name)}</p>
+                <p class="text-[11px] text-slate-500">${escapeHtml(timeStr)} • ${confPct}%</p>
+                ${lib?.bin_color ? `<p class="text-[10px] font-semibold text-eco-700 mt-0.5">Thùng màu ${escapeHtml(lib.bin_color)}</p>` : ''}
               </div>
             </div>
 
@@ -1853,7 +1641,7 @@
               ${item.is_confirmed
                 ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-eco-50 text-eco-700 border border-eco-200 text-[11px] font-bold">✓ Đã xác nhận</span>`
                 : (canConfirm
-                    ? `<button onclick="confirmDisposal(${item.id}, this, true)" class="px-3 py-1.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-[11px] font-bold shadow-xs transition active:scale-95">Xác nhận (+${pts}đ)</button>`
+                    ? `<button onclick="confirmDisposal(${itemIdNum}, this, true)" class="px-3 py-1.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-[11px] font-bold shadow-xs transition active:scale-95">Xác nhận (+${pts}đ)</button>`
                     : `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Không hợp lệ</span>`
                   )
               }
@@ -1866,7 +1654,7 @@
 
     /**
      * =========================================================================
-     * 11. NAVIGATION & SETTINGS
+     * 11. NAVIGATION
      * =========================================================================
      */
     function switchTab(tabId) {
@@ -1887,32 +1675,6 @@
       if (tabId === 'profile' && state.token) loadMe();
     }
 
-    function toggleSettingsPanel() {
-      document.getElementById('settings-panel').classList.toggle('hidden');
-      document.getElementById('settings-chevron').classList.toggle('rotate-180');
-    }
-
-    function saveBaseUrl() {
-      const val = document.getElementById('config-base-url').value.trim();
-      if (!val) return;
-      state.baseUrl = val.replace(/\/+$/, '');
-      localStorage.setItem('ecosort_base_url', state.baseUrl);
-      showToast('Đã lưu Base URL.', 'success');
-      checkHealth(false);
-    }
-
-    function toggleDemoMode(enabled) {
-      state.demoMode = enabled;
-      localStorage.setItem('ecosort_demo_mode', String(enabled));
-      document.getElementById('demo-mode-toggle').checked = enabled;
-      checkHealth(false);
-      loadLibrary();
-      loadMe();
-      loadLeaderboard();
-      loadHistory();
-      showToast(enabled ? 'Đã bật Chế độ Demo (dữ liệu seed.py).' : 'Đã chuyển sang API thật.', 'info');
-    }
-
     /**
      * =========================================================================
      * 12. INITIALIZATION
@@ -1922,9 +1684,6 @@
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
-
-      document.getElementById('config-base-url').value = state.baseUrl;
-      document.getElementById('demo-mode-toggle').checked = state.demoMode;
 
       lucide.createIcons();
       switchTab('classify');

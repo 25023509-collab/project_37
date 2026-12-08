@@ -85,13 +85,53 @@ def detect_image_type(data: bytes):
     return None
 
 
+def parse_instructions(text: Optional[str]):
+    """Tách chuỗi instructions thành 3 phần: phân loại, các bước xử lý và lưu ý."""
+    classification = ""
+    steps = []
+    note = ""
+    if not text:
+        return classification, steps, note
+
+    section = None
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.startswith("Phân loại:"):
+            classification = line.split(":", 1)[1].strip()
+            section = "classification"
+        elif line.startswith("Cách xử lý:"):
+            rest = line.split(":", 1)[1].strip()
+            if rest:
+                steps.append(rest)
+            section = "steps"
+        elif line.startswith("Lưu ý:"):
+            note = line.split(":", 1)[1].strip()
+            section = "note"
+        elif section == "steps":
+            steps.append(line.lstrip("-• ").strip())
+        elif section == "classification":
+            classification = f"{classification} {line}".strip()
+        elif section == "note":
+            note = f"{note} {line}".strip()
+
+    return classification, steps, note
+
+
 def waste_to_dict(wt: WasteType):
+    raw_instructions = wt.guide.instructions if wt.guide else None
+    classification, steps, note = parse_instructions(raw_instructions)
     return {
         "code": wt.code,
         "name": wt.name_vi,
         "group": wt.group_name,
+        "description": wt.description,
+        "classification": classification or None,
+        "steps": steps,
+        "note": note or None,
         "bin_color": wt.guide.bin_color if wt.guide else None,
-        "instructions": wt.guide.instructions if wt.guide else None,
+        "instructions": raw_instructions,
     }
 
 
@@ -332,7 +372,7 @@ def leaderboard(limit: int = Query(10, ge=1, le=100), db: Session = Depends(get_
 # ---------- Thư viện rác ----------
 @app.get("/api/library")
 def library(db: Session = Depends(get_db)):
-    items = db.query(WasteType).all()
+    items = db.query(WasteType).order_by(WasteType.id.asc()).all()
     return {"success": True, "data": [waste_to_dict(w) for w in items]}
 
 
